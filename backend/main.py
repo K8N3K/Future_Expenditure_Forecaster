@@ -11,6 +11,8 @@ from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationError
 
 from backend.database import initialize_database, list_expenses, save_expense
+from backend.forecasting.preprocessing import generate_csv
+from backend.forecasting.forecasting import forecast_expenditure
 
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
@@ -126,4 +128,50 @@ def receive_expense(expense: Expense):
         "id": expense_id,
         "message": "Expense saved",
         "expense": expense,
+    }
+
+@app.post("/expenses", status_code=201)
+def receive_expense(expense: Expense):
+
+    expense_id = save_expense(
+        spent_on=expense.spent_on,
+        amount=expense.amount,
+        category=expense.category,
+    )
+
+    generate_csv()
+
+    return {
+        "id": expense_id,
+        "message": "Expense saved",
+        "expense": expense,
+    }
+
+@app.get("/forecast")
+def get_forecast(
+    period: Literal["monthly", "weekly"] = "monthly",
+    category: Literal[
+        "Total",
+        "Food",
+        "Groceries",
+        "Transport",
+        "Housing",
+        "Entertainment",
+        "Other"
+    ] = "Total"
+):
+    generate_csv()
+
+    prediction = forecast_expenditure(period, category)
+
+    if prediction is None:
+        return {
+            "message": "Insufficient historical data",
+            "prediction": None
+        }
+
+    return {
+        "period": period,
+        "category": category,
+        "prediction": prediction
     }

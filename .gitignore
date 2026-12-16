@@ -46,4 +46,8 @@ Thumbs.db
 
 # Logs
 *.log
+
 /models/receipt_extractor.zip
+
+data/*.csv
+data/*.db

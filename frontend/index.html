@@ -210,8 +210,8 @@
             </figure>
 
             <p class="forecast-note">
-                <strong>Spending forecast</strong> · Your estimate will appear here
-                once the forecasting model is connected.
+                <strong>Spending forecast is</strong>
+                <span id="forecast-status"></span>
             </p>
         </section>
 
@@ -280,7 +280,6 @@
                         <option>Transport</option>
                         <option>Housing</option>
                         <option>Entertainment</option>
-                        <option>Total</option>
                         <option>Other</option>
                     </select>
                 </label>
@@ -559,6 +558,7 @@
             selectedPeriod = null;
             renderSummary();
             renderHistory();
+            loadForecast();
         });
 
         async function loadExpenses() {
@@ -583,6 +583,20 @@
                 byId("history-status").textContent = "Could not refresh expense history.";
             }
         }
+
+        async function loadForecast() {
+            const period = summaryPeriod.value;
+            const response = await fetch(`/forecast?period=${period}`);
+            const forecast = await response.json();
+
+            if (forecast.prediction === null) {
+                document.getElementById("forecast-status").textContent = "Insufficient historical data";
+            } else {
+                document.getElementById("forecast-status").textContent = forecast.prediction;
+            }
+        }
+
+        loadForecast();
 
         function setBusy(busy) {
             byId("read-button").disabled = busy;
@@ -680,6 +694,7 @@
                     `Saved ${rupees.format(Number(expense.amount))} for ${expense.category}.`;
 
                 await loadExpenses();
+                await loadForecast();
             } catch {
                 saveStatus.textContent =
                     "Could not confirm the save. Refresh and check your history before retrying.";
