@@ -1,0 +1,444 @@
+/* ---------- Colours and typography ---------- */
+
+:root {
+    color-scheme: light;
+
+    --page: #f3f5f2;
+    --surface: #ffffff;
+    --field: #fafbf9;
+    --text: #192a24;
+    --muted: #51645b;
+    --border: #d6dfd8;
+    --accent: #176448;
+    --accent-hover: #104d37;
+    --accent-text: #ffffff;
+    --tint: #eaf3ec;
+    --focus: #23855f;
+    --shadow: 0 3px 14px rgb(26 53 36 / 5%);
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+
+    --accent-hover: #c6efdf;
+    --accent-text: #102a20;
+    --tint: #243634;
+    --focus: #9be5bf;
+    --shadow: 0 3px 14px rgb(0 0 0 / 16%);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", sans-serif;
+    font-size: 1rem;
+    line-height: 1.55;
+}
+
+header,
+main {
+    width: min(92%, 1120px);
+    margin-inline: auto;
+}
+
+/* ---------- Page header ---------- */
+
+body > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-block: 30px 24px;
+}
+
+h1,
+h2,
+p {
+    margin: 0;
+}
+
+h1 {
+    font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.045em;
+}
+
+h2 {
+    margin-bottom: 18px;
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+}
+
+body #theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 38px;
+    padding: 6px 13px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+#theme-toggle::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+
+/* ---------- Dashboard layout ---------- */
+
+main {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+    grid-template-areas:
+        "forecast forecast"
+        "receipt  expense"
+        "summary  history";
+    align-items: start;
+    gap: 18px;
+    padding-bottom: 48px;
+}
+
+main > section {
+    min-width: 0;
+    padding: clamp(20px, 2.6vw, 30px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+section[aria-labelledby="receipt-heading"] {
+    grid-area: receipt;
+}
+
+section[aria-labelledby="expense-heading"] {
+    grid-area: expense;
+}
+
+section[aria-labelledby="summary-heading"] {
+    grid-area: summary;
+}
+
+section[aria-labelledby="history-heading"] {
+    grid-area: history;
+}
+
+/* ---------- Forecast feature card ---------- */
+
+main > section[aria-labelledby="forecast-heading"] {
+    grid-area: forecast;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    align-content: center;
+    min-height: 190px;
+    padding: clamp(24px, 4vw, 46px);
+    border-color: #234b3c;
+    background: linear-gradient(115deg, #14392e, #225942);
+    color: #f2fbef;
+}
+
+section[aria-labelledby="forecast-heading"]::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -110%;
+    right: -8%;
+    width: 52%;
+    height: 320%;
+    transform: rotate(32deg);
+    background: repeating-radial-gradient(
+        ellipse at center,
+        transparent 0 17px,
+        rgb(192 236 184 / 24%) 18px 19px,
+        transparent 20px 30px
+    );
+    pointer-events: none;
+}
+
+#forecast-heading {
+    margin-bottom: 10px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(2.15rem, 4.8vw, 3.75rem);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.055em;
+}
+
+#forecast-heading + p {
+    max-width: 45ch;
+    color: #d4e7d9;
+}
+
+/* ---------- Forms ---------- */
+
+form,
+label {
+    display: grid;
+}
+
+label {
+    min-width: 0;
+    gap: 6px;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+input,
+select,
+button {
+    font: inherit;
+}
+
+input,
+select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--field);
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+input::placeholder {
+    color: var(--muted);
+}
+
+button {
+    justify-self: start;
+    min-height: 42px;
+    padding: 9px 18px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 650;
+    cursor: pointer;
+}
+
+button:hover:enabled {
+    background: var(--accent-hover);
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+:is(input, select, button):focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+}
+
+#expense-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+#expense-form label[for="category"],
+#save-button {
+    grid-column: 1 / -1;
+}
+
+#receipt-heading + p {
+    margin-bottom: 16px;
+    color: var(--muted);
+}
+
+#receipt-form {
+    gap: 14px;
+}
+
+#receipt-form label {
+    padding: 15px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    background: var(--field);
+}
+
+#receipt-form input[type="file"] {
+    min-height: auto;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    font-size: 0.875rem;
+}
+
+input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#summary-period {
+    width: 100%;
+    max-width: 18rem;
+}
+
+[role="status"] {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+[role="status"]:empty {
+    margin: 0;
+}
+
+/* ---------- Spending tables ---------- */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+#summary-table {
+    margin-top: 18px;
+}
+
+th,
+td {
+    padding: 11px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+th {
+    background: var(--tint);
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 650;
+}
+
+th:first-child {
+    border-top-left-radius: 6px;
+}
+
+th:last-child {
+    border-top-right-radius: 6px;
+}
+
+th:last-child,
+td:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+td:last-child {
+    font-weight: 600;
+}
+
+tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 760px) {
+    main {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "forecast"
+            "summary"
+            "receipt"
+            "expense"
+            "history";
+        gap: 14px;
+    }
+
+    body > header {
+        padding-block: 20px 16px;
+    }
+
+    main > section[aria-labelledby="forecast-heading"] {
+        min-height: 155px;
+    }
+
+    section[aria-labelledby="forecast-heading"]::after {
+        right: -35%;
+        opacity: 0.5;
+    }
+}
+
+@media (max-width: 460px) {
+    #expense-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #save-button,
+    #read-button {
+        justify-self: stretch;
+    }
+
+    th,
+    td {
+        padding-inline: 4px;
+        overflow-wrap: anywhere;
+    }
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    --canvas: #f2f5ef;
+    --grid-dot: rgb(47 84 62 / 17%);
+    --glow-left: rgb(155 204 169 / 32%);
+    --glow-right: rgb(226 211 155 / 22%);
+
+    background-color: var(--canvas);
+    background-image:
+        radial-gradient(circle, var(--grid-dot) 1px, transparent 1.2px),
+        radial-gradient(ellipse at top left, var(--glow-left), transparent 70%),
+        radial-gradient(ellipse at top right, var(--glow-right), transparent 72%);
+    background-size:
+        20px 20px,
+        65% 580px,
+        50% 460px;
+    background-position: top left, top left, top right;
+    background-repeat: repeat, no-repeat, no-repeat;
+}
+
+html[data-theme="dark"] body {
+    --canvas: #101919;
+    --grid-dot: rgb(168 212 188 / 13%);
+    --glow-left: rgb(39 106 82 / 32%);
+    --glow-right: rgb(56 86 104 / 24%);
+
+    background-color: var(--canvas);
+    background-image:
+        radial-gradient(circle, var(--grid-dot) 1px, transparent 1.2px),
+        radial-gradient(ellipse at top left, var(--glow-left), transparent 70%),
+        radial-gradient(ellipse at top right, var(--glow-right), transparent 72%);
+}

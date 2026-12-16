@@ -1,0 +1,49 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Database
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+
+# Machine learning model weights
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.h5
+*.pkl
+*.joblib
+pytorch_model.bin
+
+# Receipts and uploaded images
+receipts/
+uploads/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# IDE configurations
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+/models/receipt_extractor.zip

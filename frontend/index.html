@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<style>
+    html body {
+        min-height: 100vh;
+        background-color: #edf4ec;
+        background-image:
+            radial-gradient(circle, #799b8280 1.3px, transparent 1.5px),
+            radial-gradient(ellipse at top left, #b9dec1, transparent 65%),
+            radial-gradient(ellipse at top right, #f1e1b7, transparent 60%);
+        background-size: 22px 22px, 70% 600px, 55% 500px;
+        background-position: top left, top left, top right;
+        background-repeat: repeat, no-repeat, no-repeat;
+    }
+
+    html[data-theme="dark"] body {
+        background-color: #101c1b;
+        background-image:
+            radial-gradient(circle, #a5cfb650 1.3px, transparent 1.5px),
+            radial-gradient(ellipse at top left, #244d40, transparent 65%),
+            radial-gradient(ellipse at top right, #243e50, transparent 60%);
+    }
+</style>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Future Expenditure Forecaster</title>
+
+    <script>
+        const themeKey = "forecaster-theme";
+        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+        let preferredTheme = null;
+
+        try {
+            const stored = localStorage.getItem(themeKey);
+            if (stored === "dark" || stored === "light") {
+                preferredTheme = stored;
+            }
+        } catch {
+            // Browser storage is optional.
+        }
+
+        function applyTheme() {
+            const theme = preferredTheme ?? (systemTheme.matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+
+            const button = document.getElementById("theme-toggle");
+            if (button) {
+                button.setAttribute("aria-pressed", String(theme === "dark"));
+            }
+        }
+
+        applyTheme();
+    </script>
+
+    <link rel="stylesheet" href="/style.css">
+
+    <style>
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --page: #11191b;
+            --surface: #1b282b;
+            --field: #152023;
+            --text: #edf4f3;
+            --muted: #bdcecc;
+            --border: #506568;
+            --accent: #a8ddd4;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        main > section.spending-overview {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+            align-items: center;
+            gap: 24px 48px;
+            padding: clamp(24px, 4vw, 44px);
+            border: 1px solid #315648;
+            border-radius: 20px;
+            background: linear-gradient(115deg, #102e26, #1c4839);
+            color: #f4f7ed;
+        }
+
+        main > section.spending-overview::after {
+            content: none;
+        }
+
+        .overview-copy,
+        .overview-figure {
+            min-width: 0;
+            margin: 0;
+        }
+
+        .overview-label,
+        .overview-figure figcaption {
+            margin: 0;
+            color: #c1d6c7;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        #forecast-heading.overview-amount {
+            margin: 8px 0;
+            color: #f7faef;
+            font: 500 clamp(2.5rem, 5.4vw, 4.75rem)/1.05 Georgia, serif;
+            letter-spacing: -0.055em;
+            overflow-wrap: anywhere;
+        }
+
+        .overview-detail {
+            margin: 0;
+            color: #d4e7d9;
+        }
+
+        .spending-chart {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .chart-column {
+            display: grid;
+            grid-template-rows: 84px auto;
+            gap: 6px;
+            min-width: 0;
+            text-align: center;
+        }
+
+        .chart-track {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            border-bottom: 1px solid #71917e;
+        }
+
+        .chart-bar {
+            width: min(70%, 38px);
+            border-radius: 5px 5px 0 0;
+            background: #72aa90;
+        }
+
+        .chart-column:last-child .chart-bar {
+            background: #d5ee9c;
+        }
+
+        .chart-label {
+            color: #d4e7d9;
+            font-size: 0.8rem;
+        }
+
+        .forecast-note {
+            grid-column: 1 / -1;
+            margin: 0;
+            padding-top: 14px;
+            border-top: 1px solid #476b59;
+            color: #d4e7d9;
+            font-size: 0.9rem;
+        }
+
+        #summary-table .period-link {
+            min-height: 0;
+            padding: 4px 0;
+            border: 0;
+            background: transparent;
+            color: var(--accent, #176448);
+            font: inherit;
+            font-weight: 600;
+            text-align: left;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+
+        #clear-period {
+            margin-bottom: 8px;
+        }
+
+        @media (max-width: 680px) {
+            main > section.spending-overview {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Future Expenditure Forecaster</h1>
+        <button id="theme-toggle" type="button" aria-pressed="false">
+            Dark mode
+        </button>
+    </header>
+
+    <main>
+        <section class="spending-overview" aria-labelledby="overview-label">
+            <div class="overview-copy">
+                <h2 class="overview-label" id="overview-label">
+                    Recorded spending this month
+                </h2>
+                <p class="overview-amount" id="forecast-heading">₹—</p>
+                <p class="overview-detail" id="overview-detail">Loading expenses…</p>
+            </div>
+
+            <figure class="overview-figure">
+                <figcaption id="chart-caption">Last 6 months</figcaption>
+                <div class="spending-chart" id="spending-chart"></div>
+            </figure>
+
+            <p class="forecast-note">
+                <strong>Spending forecast</strong> · Your estimate will appear here
+                once the forecasting model is connected.
+            </p>
+        </section>
+
+        <section aria-labelledby="summary-heading">
+            <h2 id="summary-heading">Spending summary</h2>
+
+            <label for="summary-period">
+                Group spending by
+                <select id="summary-period" disabled>
+                    <option value="monthly">Month</option>
+                    <option value="weekly">Week (Monday–Sunday)</option>
+                </select>
+            </label>
+
+            <p id="summary-status" role="status">Loading spending summary…</p>
+
+            <table id="summary-table" hidden>
+                <thead>
+                    <tr>
+                        <th id="period-heading" scope="col">Month</th>
+                        <th scope="col">Total spent</th>
+                    </tr>
+                </thead>
+                <tbody id="summary-body"></tbody>
+            </table>
+        </section>
+
+        <section aria-labelledby="receipt-heading">
+            <h2 id="receipt-heading">Read a receipt</h2>
+            <p>Choose a JPEG to fill in the amount, or enter an expense manually.</p>
+
+            <form id="receipt-form">
+                <label for="receipt">
+                    Receipt photo
+                    <input id="receipt" name="receipt" type="file"
+                           accept=".jpg,.jpeg,image/jpeg" required>
+                </label>
+                <button id="read-button" type="submit">Read receipt</button>
+            </form>
+
+            <p id="receipt-status" role="status"></p>
+        </section>
+
+        <section aria-labelledby="expense-heading">
+            <h2 id="expense-heading">Add an expense</h2>
+
+            <form id="expense-form">
+                <label for="spent_on">
+                    Purchase date
+                    <input id="spent_on" name="spent_on" type="date" required>
+                </label>
+
+                <label for="amount">
+                    Amount (₹)
+                    <input id="amount" name="amount" type="number"
+                           min="0.01" max="999999999999.99" step="0.01"
+                           placeholder="149.50" required>
+                </label>
+
+                <label for="category">
+                    Category
+                    <select id="category" name="category" required>
+                        <option value="">Choose a category</option>
+                        <option>Food</option>
+                        <option>Groceries</option>
+                        <option>Transport</option>
+                        <option>Housing</option>
+                        <option>Entertainment</option>
+                        <option>Total</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+
+                <button id="save-button" type="submit">Save expense</button>
+            </form>
+
+            <p id="save-status" role="status"></p>
+        </section>
+
+        <section aria-labelledby="history-heading">
+            <h2 id="history-heading">Expense history</h2>
+            <button id="clear-period" type="button" hidden>Show all expenses</button>
+            <p id="history-status" role="status">Loading expenses…</p>
+
+            <table id="history-table" hidden>
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+        // Keep the overview in the forecast area of the existing dashboard grid.
+        document.querySelector(".spending-overview").style.gridArea = "forecast";
+
+        const byId = id => document.getElementById(id);
+
+        const themeToggle = byId("theme-toggle");
+        const summaryPeriod = byId("summary-period");
+        const clearPeriodButton = byId("clear-period");
+
+        const receiptForm = byId("receipt-form");
+        const receiptInput = byId("receipt");
+        const receiptStatus = byId("receipt-status");
+
+        const expenseForm = byId("expense-form");
+        const amountInput = byId("amount");
+        const saveStatus = byId("save-status");
+
+        const rupees = new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR"
+        });
+
+        function dateFormatter(options) {
+            return new Intl.DateTimeFormat("en-IN", {
+                ...options,
+                timeZone: "UTC"
+            });
+        }
+
+        const monthLabel = dateFormatter({ month: "long", year: "numeric" });
+        const dayLabel = dateFormatter({
+            day: "numeric", month: "short", year: "numeric"
+        });
+        const chartMonth = dateFormatter({ month: "short" });
+        const chartWeek = dateFormatter({ day: "numeric", month: "short" });
+
+        let savedExpenses = [];
+        let selectedPeriod = null;
+        let latestLoad = 0;
+
+        // Theme
+        applyTheme();
+        systemTheme.addEventListener("change", applyTheme);
+
+        themeToggle.addEventListener("click", function () {
+            preferredTheme = document.documentElement.dataset.theme === "dark"
+                ? "light"
+                : "dark";
+
+            applyTheme();
+
+            try {
+                localStorage.setItem(themeKey, preferredTheme);
+            } catch {
+                // Keep the selected theme for this visit.
+            }
+        });
+
+        // Dates from FastAPI arrive as YYYY-MM-DD.
+        function asDate(dateString) {
+            return new Date(dateString + "T00:00:00Z");
+        }
+
+        function dateKey(date) {
+            return date.toISOString().slice(0, 10);
+        }
+
+        function periodStart(purchaseDate, monthly) {
+            if (monthly) return purchaseDate.slice(0, 7) + "-01";
+
+            const date = asDate(purchaseDate);
+            const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+            date.setUTCDate(date.getUTCDate() - daysSinceMonday);
+            return dateKey(date);
+        }
+
+        function formatPeriod(key, monthly) {
+            const start = asDate(key);
+            if (monthly) return monthLabel.format(start);
+
+            const end = new Date(start);
+            end.setUTCDate(end.getUTCDate() + 6);
+            return `${dayLabel.format(start)} – ${dayLabel.format(end)}`;
+        }
+
+        function localToday() {
+            const now = new Date();
+            const month = String(now.getMonth() + 1).padStart(2, "0");
+            const day = String(now.getDate()).padStart(2, "0");
+            return `${now.getFullYear()}-${month}-${day}`;
+        }
+
+        function renderOverview(totals, monthly) {
+            const currentKey = periodStart(localToday(), monthly);
+            const current = totals.get(currentKey) ?? { paise: 0, count: 0 };
+
+            byId("overview-label").textContent = monthly
+                ? "Recorded spending this month"
+                : "Recorded spending this week";
+
+            byId("forecast-heading").textContent = rupees.format(current.paise / 100);
+            const noun = current.count === 1 ? "purchase" : "purchases";
+            byId("overview-detail").textContent =
+                `${formatPeriod(currentKey, monthly)} · ${current.count} ${noun}`;
+
+            byId("chart-caption").textContent = monthly
+                ? "Last 6 months · recorded spending"
+                : "Last 6 weeks · recorded spending";
+
+            const periods = [];
+
+            for (let offset = 5; offset >= 0; offset--) {
+                const date = asDate(currentKey);
+
+                if (monthly) {
+                    date.setUTCMonth(date.getUTCMonth() - offset);
+                } else {
+                    date.setUTCDate(date.getUTCDate() - 7 * offset);
+                }
+
+                const key = dateKey(date);
+                periods.push({
+                    key,
+                    label: (monthly ? chartMonth : chartWeek).format(date),
+                    paise: totals.get(key)?.paise ?? 0
+                });
+            }
+
+            const chart = byId("spending-chart");
+            chart.replaceChildren();
+            const highest = Math.max(1, ...periods.map(period => period.paise));
+
+            for (const period of periods) {
+                const column = document.createElement("div");
+                column.className = "chart-column";
+
+                const description =
+                    `${formatPeriod(period.key, monthly)}: ${rupees.format(period.paise / 100)}`;
+                column.title = description;
+                column.setAttribute("role", "img");
+                column.setAttribute("aria-label", description);
+
+                const track = document.createElement("div");
+                track.className = "chart-track";
+
+                const bar = document.createElement("div");
+                bar.className = "chart-bar";
+                bar.style.height = `${100 * period.paise / highest}%`;
+                if (period.paise > 0) bar.style.minHeight = "2px";
+
+                const label = document.createElement("span");
+                label.className = "chart-label";
+                label.textContent = period.label;
+
+                track.append(bar);
+                column.append(track, label);
+                chart.append(column);
+            }
+        }
+
+        function renderSummary() {
+            const monthly = summaryPeriod.value === "monthly";
+            const totals = new Map();
+
+            for (const expense of savedExpenses) {
+                const key = periodStart(expense.spent_on, monthly);
+                const total = totals.get(key) ?? { paise: 0, count: 0 };
+                total.paise += expense.amount_paise;
+                total.count += 1;
+                totals.set(key, total);
+            }
+
+            renderOverview(totals, monthly);
+            byId("period-heading").textContent = monthly ? "Month" : "Week";
+
+            const body = byId("summary-body");
+            body.replaceChildren();
+
+            for (const key of Array.from(totals.keys()).sort().reverse()) {
+                const row = body.insertRow();
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "period-link";
+                button.textContent = formatPeriod(key, monthly);
+                button.setAttribute("aria-controls", "history-table");
+
+                button.addEventListener("click", function () {
+                    selectedPeriod = { key, monthly };
+                    renderHistory();
+                    clearPeriodButton.focus();
+                });
+
+                row.insertCell().append(button);
+                row.insertCell().textContent = rupees.format(totals.get(key).paise / 100);
+            }
+
+            byId("summary-table").hidden = totals.size === 0;
+            byId("summary-status").textContent = totals.size
+                ? ""
+                : "Add an expense to see your spending summary.";
+        }
+
+        function renderHistory() {
+            let visible = savedExpenses;
+
+            if (selectedPeriod) {
+                const { key, monthly } = selectedPeriod;
+                visible = savedExpenses.filter(expense =>
+                    periodStart(expense.spent_on, monthly) === key
+                );
+            }
+
+            const body = byId("history-body");
+            body.replaceChildren();
+
+            for (const expense of visible) {
+                const row = body.insertRow();
+                row.insertCell().textContent = expense.spent_on;
+                row.insertCell().textContent = expense.category;
+                row.insertCell().textContent = rupees.format(expense.amount_paise / 100);
+            }
+
+            byId("history-table").hidden = visible.length === 0;
+            clearPeriodButton.hidden = selectedPeriod === null;
+
+            if (selectedPeriod) {
+                const label = formatPeriod(selectedPeriod.key, selectedPeriod.monthly);
+                const total = visible.reduce((sum, expense) => sum + expense.amount_paise, 0);
+                const noun = visible.length === 1 ? "purchase" : "purchases";
+
+                byId("history-status").textContent =
+                    `${label} · ${visible.length} ${noun} · ${rupees.format(total / 100)}`;
+            } else {
+                byId("history-status").textContent = visible.length
+                    ? ""
+                    : "Your saved expenses will appear here.";
+            }
+        }
+
+        clearPeriodButton.addEventListener("click", function () {
+            selectedPeriod = null;
+            renderHistory();
+            summaryPeriod.focus();
+        });
+
+        summaryPeriod.addEventListener("change", function () {
+            selectedPeriod = null;
+            renderSummary();
+            renderHistory();
+        });
+
+        async function loadExpenses() {
+            const loadId = ++latestLoad;
+
+            try {
+                const response = await fetch("/expenses");
+                if (!response.ok) throw new Error("Could not load expenses");
+
+                const expenses = await response.json();
+                if (loadId !== latestLoad) return;
+
+                savedExpenses = expenses;
+                renderSummary();
+                renderHistory();
+                summaryPeriod.disabled = false;
+            } catch {
+                if (loadId !== latestLoad) return;
+
+                byId("overview-detail").textContent = "Could not refresh spending data.";
+                byId("summary-status").textContent = "Reload the page to refresh spending totals.";
+                byId("history-status").textContent = "Could not refresh expense history.";
+            }
+        }
+
+        function setBusy(busy) {
+            byId("read-button").disabled = busy;
+            byId("save-button").disabled = busy;
+            receiptInput.disabled = busy;
+            amountInput.readOnly = busy;
+        }
+
+        // Read the receipt and fill in the amount for review.
+        receiptInput.addEventListener("change", function () {
+            receiptStatus.textContent = "";
+        });
+
+        receiptForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const photo = receiptInput.files[0];
+            if (!photo) return;
+
+            const upload = new FormData();
+            upload.append("receipt", photo);
+
+            setBusy(true);
+            receiptStatus.textContent = "Reading receipt…";
+            saveStatus.textContent = "";
+
+            try {
+                const response = await fetch("/receipts/extract", {
+                    method: "POST",
+                    body: upload
+                });
+
+                if (!response.ok) {
+                    const error = await response.json().catch(() => null);
+                    receiptStatus.textContent = typeof error?.detail === "string"
+                        ? error.detail
+                        : "Could not read the receipt. You can enter the amount manually.";
+                    return;
+                }
+
+                const result = await response.json();
+                const candidate = amountInput.cloneNode();
+                candidate.readOnly = false;
+                candidate.value = String(result.amount ?? "").trim();
+
+                if (!candidate.checkValidity()) {
+                    receiptStatus.textContent =
+                        "Could not extract a valid amount. Enter the amount below.";
+                    return;
+                }
+
+                amountInput.value = candidate.value;
+                receiptStatus.textContent =
+                    `Receipt amount: ${rupees.format(candidate.valueAsNumber)}. Review it before saving.`;
+            } catch {
+                receiptStatus.textContent =
+                    "Could not reach the receipt reader. You can enter the amount manually.";
+            } finally {
+                setBusy(false);
+            }
+        });
+
+        // Save the confirmed expense and refresh both tables.
+        expenseForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const fields = new FormData(expenseForm);
+            const expense = {
+                spent_on: fields.get("spent_on"),
+                amount: fields.get("amount"),
+                category: fields.get("category")
+            };
+
+            setBusy(true);
+            saveStatus.textContent = "Saving…";
+
+            try {
+                const response = await fetch("/expenses", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(expense)
+                });
+
+                if (!response.ok) {
+                    saveStatus.textContent = response.status === 422
+                        ? "Check the date, amount, and category."
+                        : "Could not save the expense. Check that the server is running.";
+                    return;
+                }
+
+                expenseForm.reset();
+                receiptForm.reset();
+                receiptStatus.textContent = "";
+                saveStatus.textContent =
+                    `Saved ${rupees.format(Number(expense.amount))} for ${expense.category}.`;
+
+                await loadExpenses();
+            } catch {
+                saveStatus.textContent =
+                    "Could not confirm the save. Refresh and check your history before retrying.";
+            } finally {
+                setBusy(false);
+            }
+        });
+
+        loadExpenses();
+    </script>
+</body>
+</html>
