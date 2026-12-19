@@ -31,7 +31,10 @@ def forecast_expenditure(period="monthly", category="Total"):
     df = df[df["Date"] < cutoff]
 
     train = df[category]
+    return forecast_series(train)
 
+
+def forecast_series(train):
     if len(train) < 3:
         return None
 

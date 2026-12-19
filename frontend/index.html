@@ -210,7 +210,7 @@
             </figure>
 
             <p class="forecast-note">
-                <strong>Spending forecast is</strong>
+                <strong>Spending forecast</strong>
                 <span id="forecast-status"></span>
             </p>
         </section>
@@ -509,6 +509,8 @@
             byId("summary-status").textContent = totals.size
                 ? ""
                 : "Add an expense to see your spending summary.";
+
+            loadForecast(totals, monthly);
         }
 
         function renderHistory() {
@@ -558,17 +560,75 @@
             selectedPeriod = null;
             renderSummary();
             renderHistory();
-            loadForecast();
         });
+
+        function openExpensesDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open("future-expenditure-forecaster", 1);
+
+                request.onupgradeneeded = () => {
+                    const db = request.result;
+                    db.createObjectStore("expenses", {
+                        keyPath: "id",
+                        autoIncrement: true
+                    });
+                };
+
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function saveLocalExpense(expense) {
+            const db = await openExpensesDB();
+
+            try {
+                await new Promise((resolve, reject) => {
+                    const transaction = db.transaction("expenses", "readwrite");
+                    const store = transaction.objectStore("expenses");
+
+                    store.add({
+                        spent_on: expense.spent_on,
+                        amount_paise: Math.round(Number(expense.amount) * 100),
+                        category: expense.category
+                    });
+
+                    transaction.oncomplete = () => resolve();
+                    transaction.onabort = () => reject(transaction.error);
+                });
+            } finally {
+                db.close();
+            }
+        }
+
+        async function readLocalExpenses() {
+            const db = await openExpensesDB();
+
+            try {
+                return await new Promise((resolve, reject) => {
+                    const transaction = db.transaction("expenses", "readonly");
+                    const request = transaction.objectStore("expenses").getAll();
+
+                    request.onsuccess = () => {
+                        const expenses = request.result;
+                        expenses.sort((a, b) =>
+                            b.spent_on.localeCompare(a.spent_on) || b.id - a.id
+                        );
+                        resolve(expenses);
+                    };
+
+                    request.onerror = () => reject(request.error);
+                });
+            } finally {
+                db.close();
+            }
+        }
 
         async function loadExpenses() {
             const loadId = ++latestLoad;
 
             try {
-                const response = await fetch("/expenses");
-                if (!response.ok) throw new Error("Could not load expenses");
-
-                const expenses = await response.json();
+                const expenses = await readLocalExpenses();
                 if (loadId !== latestLoad) return;
 
                 savedExpenses = expenses;
@@ -584,19 +644,49 @@
             }
         }
 
-        async function loadForecast() {
-            const period = summaryPeriod.value;
-            const response = await fetch(`/forecast?period=${period}`);
-            const forecast = await response.json();
+        let latestForecastRequest = 0;
 
-            if (forecast.prediction === null) {
-                document.getElementById("forecast-status").textContent = "Insufficient historical data";
-            } else {
-                document.getElementById("forecast-status").textContent = forecast.prediction;
+        async function loadForecast(totals, monthly) {
+            const requestId = ++latestForecastRequest;
+            const status = document.getElementById("forecast-status");
+            const period = monthly ? "monthly" : "weekly";
+
+            const totalsPaise = {};
+            for (const [start, total] of totals) {
+                totalsPaise[start] = total.paise;
+            }
+
+            status.textContent = "Calculating forecast…";
+
+            try {
+                const response = await fetch("/forecast", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        period: period,
+                        totals_paise: totalsPaise
+                    })
+                });
+
+                if (!response.ok) throw new Error("Forecast request failed");
+
+                const result = await response.json();
+                if (requestId !== latestForecastRequest) return;
+
+                if (result.prediction === null) {
+                    const unit = monthly ? "months" : "weeks";
+                    status.textContent =
+                        `${result.completed_periods} of 3 completed ${unit} recorded.`;
+                } else {
+                    status.textContent =
+                        `Estimated ${monthly ? "monthly" : "weekly"} spending: ${rupees.format(result.prediction)}`;
+                }
+            } catch {
+                if (requestId === latestForecastRequest) {
+                    status.textContent = "Could not load the forecast.";
+                }
             }
         }
-
-        loadForecast();
 
         function setBusy(busy) {
             byId("read-button").disabled = busy;
@@ -674,18 +764,7 @@
             saveStatus.textContent = "Saving…";
 
             try {
-                const response = await fetch("/expenses", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(expense)
-                });
-
-                if (!response.ok) {
-                    saveStatus.textContent = response.status === 422
-                        ? "Check the date, amount, and category."
-                        : "Could not save the expense. Check that the server is running.";
-                    return;
-                }
+                await saveLocalExpense(expense);
 
                 expenseForm.reset();
                 receiptForm.reset();
@@ -694,7 +773,6 @@
                     `Saved ${rupees.format(Number(expense.amount))} for ${expense.category}.`;
 
                 await loadExpenses();
-                await loadForecast();
             } catch {
                 saveStatus.textContent =
                     "Could not confirm the save. Refresh and check your history before retrying.";

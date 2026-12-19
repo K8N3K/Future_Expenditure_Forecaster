@@ -14,6 +14,9 @@ from backend.database import initialize_database, list_expenses, save_expense
 from backend.forecasting.preprocessing import generate_csv
 from backend.forecasting.forecasting import forecast_expenditure
 
+import pandas as pd
+from backend.forecasting.forecasting import forecast_series
+
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 MAX_RECEIPT_BYTES = 5 * 1024 * 1024
@@ -147,31 +150,41 @@ def receive_expense(expense: Expense):
         "expense": expense,
     }
 
-@app.get("/forecast")
-def get_forecast(
-    period: Literal["monthly", "weekly"] = "monthly",
-    category: Literal[
-        "Total",
-        "Food",
-        "Groceries",
-        "Transport",
-        "Housing",
-        "Entertainment",
-        "Other"
-    ] = "Total"
-):
-    generate_csv()
+class ForecastRequest(BaseModel):
+    period: Literal["monthly", "weekly"]
+    totals_paise: dict[date, int]
 
-    prediction = forecast_expenditure(period, category)
 
-    if prediction is None:
-        return {
-            "message": "Insufficient historical data",
-            "prediction": None
-        }
+@app.post("/forecast")
+def get_forecast(request: ForecastRequest):
+    monthly = request.period == "monthly"
+
+    today = pd.Timestamp.now(tz="Asia/Kolkata").date()
+    cutoff = (
+        today.replace(day=1)
+        if monthly
+        else today - pd.Timedelta(days=today.weekday())
+    )
+
+    completed_totals = {}
+    
+    for start, paise in request.totals_paise.items():
+        valid_start = start.day == 1 if monthly else start.weekday() == 0
+
+        if not valid_start or paise < 0:
+            raise HTTPException(422, "Invalid period start or spending total.")
+
+        if start < cutoff:
+            completed_totals[start] = paise / 100
+
+    # One observation per recorded, completed period, oldest first.
+    train = pd.Series(
+        [completed_totals[start] for start in sorted(completed_totals)],
+        dtype=float,
+    )
 
     return {
-        "period": period,
-        "category": category,
-        "prediction": prediction
+        "period": request.period,
+        "completed_periods": len(train),
+        "prediction": forecast_series(train),
     }
