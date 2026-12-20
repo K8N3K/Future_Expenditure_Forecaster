@@ -442,3 +442,72 @@ html[data-theme="dark"] body {
         radial-gradient(ellipse at top left, var(--glow-left), transparent 70%),
         radial-gradient(ellipse at top right, var(--glow-right), transparent 72%);
 }
+
+#daily-bars {
+    display: flex;
+    gap: 3px;
+    overflow-x: auto;
+    padding: 8px 0;
+}
+
+.daily-column {
+    flex: 1 0 12px;
+    min-width: 0;
+    text-align: center;
+    font-size: 0.8rem;
+}
+
+.daily-track {
+    height: 110px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    border-bottom: 1px solid var(--border);
+}
+
+.daily-bar {
+    width: 72%;
+    max-width: 36px;
+    background: var(--accent);
+    border-radius: 4px 4px 0 0;
+}
+
+#category-chart {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.category-donut {
+    position: relative;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+}
+
+.category-donut::after {
+    content: "";
+    position: absolute;
+    inset: 25%;
+    border-radius: 50%;
+    background: var(--surface);
+}
+
+.category-legend {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.category-legend li {
+    margin: 5px 0;
+}
+
+.category-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border-radius: 50%;
+}

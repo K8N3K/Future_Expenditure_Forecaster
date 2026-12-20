@@ -37,7 +37,8 @@
                 preferredTheme = stored;
             }
         } catch {
-            // Browser storage is optional.
+            // Ignore localStorage errors (e.g., private browsing).
+
         }
 
         function applyTheme() {
@@ -53,7 +54,7 @@
         applyTheme();
     </script>
 
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/style.css?v=charts-1">
 
     <style>
         html[data-theme="dark"] {
@@ -295,6 +296,19 @@
             <button id="clear-period" type="button" hidden>Show all expenses</button>
             <p id="history-status" role="status">Loading expenses…</p>
 
+            <div id="history-view-controls" role="group" aria-label="Expense history view" hidden>
+                <button type="button" id="show-purchases" aria-pressed="true">Purchases</button>
+                <button type="button" id="show-charts" aria-pressed="false">Charts</button>
+            </div>
+
+            <div id="history-charts" hidden>
+                <h3>Daily spending</h3>
+                <div id="daily-bars"></div>
+
+                <h3>Spending by category</h3>
+                <div id="category-chart"></div>
+            </div>
+
             <table id="history-table" hidden>
                 <thead>
                     <tr>
@@ -513,6 +527,141 @@
             loadForecast(totals, monthly);
         }
 
+        let historyView = "purchases";
+
+        byId("show-purchases").addEventListener("click", function () {
+            historyView = "purchases";
+            renderHistory();
+        });
+
+        byId("show-charts").addEventListener("click", function () {
+            historyView = "charts";
+            renderHistory();
+        });
+
+        function renderPeriodCharts(expenses, period) {
+            const dailyTotals = new Map();
+            const categoryTotals = new Map();
+
+            // Start every day at zero so the bar chart shows the whole week or month.
+            const firstDay = asDate(period.key);
+            const end = new Date(firstDay);
+
+            if (period.monthly) {
+                end.setUTCMonth(end.getUTCMonth() + 1);
+            } else {
+                end.setUTCDate(end.getUTCDate() + 7);
+            }
+
+            for (const day = new Date(firstDay); day < end; day.setUTCDate(day.getUTCDate() + 1)) {
+                dailyTotals.set(dateKey(day), 0);
+            }
+
+            // One pass through the purchases gives us both breakdowns.
+            for (const expense of expenses) {
+                const date = expense.spent_on;
+                const category = expense.category;
+                const paise = expense.amount_paise;
+
+                dailyTotals.set(date, dailyTotals.get(date) + paise);
+                categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + paise);
+            }
+
+            drawDailyBars(dailyTotals, period.monthly);
+            drawCategoryChart(categoryTotals);
+        }
+
+        function drawDailyBars(totals, monthly) {
+            const container = byId("daily-bars");
+            container.replaceChildren();
+
+            const highest = Math.max(1, ...totals.values());
+            const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+            for (const [key, paise] of totals) {
+                const date = asDate(key);
+                const dayNumber = date.getUTCDate();
+                const column = document.createElement("div");
+                column.className = "daily-column";
+
+                const description = `${dayLabel.format(date)}: ${rupees.format(paise / 100)}`;
+                column.title = description;
+                column.setAttribute("role", "img");
+                column.setAttribute("aria-label", description);
+
+                const track = document.createElement("div");
+                track.className = "daily-track";
+
+                const bar = document.createElement("div");
+                bar.className = "daily-bar";
+                bar.style.height = `${100 * paise / highest}%`;
+                if (paise > 0) bar.style.minHeight = "2px";
+
+                const label = document.createElement("span");
+                if (!monthly) {
+                    label.textContent = weekdayNames[date.getUTCDay()];
+                } else if (dayNumber === 1 || dayNumber % 1 === 0) {
+                    label.textContent = dayNumber;
+                }
+
+                track.append(bar);
+                column.append(track, label);
+                container.append(column);
+            }
+        }
+
+        function drawCategoryChart(totals) {
+            const container = byId("category-chart");
+            container.replaceChildren();
+
+            const totalPaise = [...totals.values()].reduce((sum, value) => sum + value, 0);
+            if (totalPaise === 0) {
+                container.textContent = "No spending recorded for this period.";
+                return;
+            }
+
+            const colors = {
+                Food: "#3d9775",
+                Groceries: "#d49b36",
+                Transport: "#598bce",
+                Housing: "#a278c2",
+                Entertainment: "#d27485",
+                Other: "#929d57",
+                Total: "#8a959d"
+            };
+
+            const donut = document.createElement("div");
+            donut.className = "category-donut";
+            donut.setAttribute("aria-hidden", "true");
+
+            const legend = document.createElement("ul");
+            legend.className = "category-legend";
+
+            const stops = [];
+            let runningPaise = 0;
+            const categories = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+
+            for (const [category, paise] of categories) {
+                const color = colors[category] ?? "#888";
+                const start = 100 * runningPaise / totalPaise;
+                runningPaise += paise;
+                const end = 100 * runningPaise / totalPaise;
+                stops.push(`${color} ${start}% ${end}%`);
+
+                const item = document.createElement("li");
+                const dot = document.createElement("span");
+                dot.className = "category-dot";
+                dot.style.backgroundColor = color;
+
+                const share = (100 * paise / totalPaise).toFixed(1);
+                item.append(dot, `${category} · ${rupees.format(paise / 100)} · ${share}%`);
+                legend.append(item);
+            }
+
+            donut.style.background = `conic-gradient(${stops.join(", ")})`;
+            container.append(donut, legend);
+        }
+
         function renderHistory() {
             let visible = savedExpenses;
 
@@ -533,7 +682,21 @@
                 row.insertCell().textContent = rupees.format(expense.amount_paise / 100);
             }
 
-            byId("history-table").hidden = visible.length === 0;
+            if (!selectedPeriod) {
+                historyView = "purchases";
+            }
+
+            const showingCharts = historyView === "charts";
+
+            byId("history-view-controls").hidden = !selectedPeriod;
+            byId("history-table").hidden = showingCharts || visible.length === 0;
+            byId("history-charts").hidden = !showingCharts;
+            if (showingCharts && selectedPeriod) {
+                renderPeriodCharts(visible, selectedPeriod);
+            }
+
+            byId("show-purchases").setAttribute("aria-pressed", String(!showingCharts));
+            byId("show-charts").setAttribute("aria-pressed", String(showingCharts));
             clearPeriodButton.hidden = selectedPeriod === null;
 
             if (selectedPeriod) {
