@@ -721,7 +721,40 @@
                 editButton.type = "button";
                 editButton.textContent = "Edit";
                 editButton.addEventListener("click", () => startEditing(expense));
-                row.insertCell().append(editButton);
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.textContent = "Delete";
+
+                deleteButton.addEventListener("click", async function () {
+                    if (byId("save-button").disabled) return;
+
+                    const amount = rupees.format(expense.amount_paise / 100);
+                    const confirmed = window.confirm(
+                        `Delete the ${amount} ${expense.category} expense from ${expense.spent_on}?`
+                    );
+
+                    if (!confirmed) return;
+
+                    setBusy(true);
+
+                    try {
+                        await deleteLocalExpense(expense.id);
+
+                        // Close the edit form if it was showing the purchase just deleted.
+                        if (editingId === expense.id) {
+                            resetExpenseForm();
+                        }
+
+                        saveStatus.textContent = `Deleted ${amount} from ${expense.category}.`;
+                        await loadExpenses();
+                    } catch {
+                        saveStatus.textContent = "Could not delete the expense. Please try again.";
+                    } finally {
+                        setBusy(false);
+                    }
+                });
+
+                row.insertCell().append(editButton, " ", deleteButton);
             }
 
             if (!selectedPeriod) {
@@ -811,6 +844,24 @@
                 db.close();
             }
         }
+
+        async function deleteLocalExpense(id) {
+        const db = await openExpensesDB();
+
+        try {
+            await new Promise((resolve, reject) => {
+                const transaction = db.transaction("expenses", "readwrite");
+                const store = transaction.objectStore("expenses");
+
+                store.delete(id);
+
+                transaction.oncomplete = () => resolve();
+                transaction.onabort = () => reject(transaction.error);
+            });
+        } finally {
+            db.close();
+        }
+    }
 
         async function readLocalExpenses() {
             const db = await openExpensesDB();
