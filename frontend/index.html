@@ -286,6 +286,7 @@
                 </label>
 
                 <button id="save-button" type="submit">Save expense</button>
+                <button id="cancel-edit" type="button" hidden>Cancel edit</button>
             </form>
 
             <p id="save-status" role="status"></p>
@@ -315,6 +316,7 @@
                         <th scope="col">Date</th>
                         <th scope="col">Category</th>
                         <th scope="col">Amount</th>
+                        <th scope="col">Action</th>
                     </tr>
                 </thead>
                 <tbody id="history-body"></tbody>
@@ -339,6 +341,41 @@
         const expenseForm = byId("expense-form");
         const amountInput = byId("amount");
         const saveStatus = byId("save-status");
+        let editingId = null;
+
+        function startEditing(expense) {
+            if (byId("save-button").disabled) return;
+
+            editingId = expense.id;
+            byId("spent_on").value = expense.spent_on;
+            amountInput.value = (expense.amount_paise / 100).toFixed(2);
+
+            const categoryInput = byId("category");
+            // Older entries may use a category that is no longer in the dropdown.
+            if (![...categoryInput.options].some(option => option.value === expense.category)) {
+                categoryInput.add(new Option(expense.category, expense.category));
+            }
+            categoryInput.value = expense.category;
+
+            byId("expense-heading").textContent = "Edit expense";
+            byId("save-button").textContent = "Save changes";
+            byId("cancel-edit").hidden = false;
+            saveStatus.textContent = "";
+            amountInput.focus();
+        }
+
+        function resetExpenseForm() {
+            editingId = null;
+            expenseForm.reset();
+            byId("expense-heading").textContent = "Add an expense";
+            byId("save-button").textContent = "Save expense";
+            byId("cancel-edit").hidden = true;
+        }
+
+        byId("cancel-edit").addEventListener("click", function () {
+            resetExpenseForm();
+            saveStatus.textContent = "Edit cancelled.";
+        });
 
         const rupees = new Intl.NumberFormat("en-IN", {
             style: "currency",
@@ -680,6 +717,11 @@
                 row.insertCell().textContent = expense.spent_on;
                 row.insertCell().textContent = expense.category;
                 row.insertCell().textContent = rupees.format(expense.amount_paise / 100);
+                const editButton = document.createElement("button");
+                editButton.type = "button";
+                editButton.textContent = "Edit";
+                editButton.addEventListener("click", () => startEditing(expense));
+                row.insertCell().append(editButton);
             }
 
             if (!selectedPeriod) {
@@ -742,7 +784,7 @@
             });
         }
 
-        async function saveLocalExpense(expense) {
+        async function saveLocalExpense(expense, id = null) { 
             const db = await openExpensesDB();
 
             try {
@@ -750,11 +792,17 @@
                     const transaction = db.transaction("expenses", "readwrite");
                     const store = transaction.objectStore("expenses");
 
-                    store.add({
-                        spent_on: expense.spent_on,
-                        amount_paise: Math.round(Number(expense.amount) * 100),
-                        category: expense.category
-                    });
+                    const record = {
+                    spent_on: expense.spent_on,
+                    amount_paise: Math.round(Number(expense.amount) * 100),
+                    category: expense.category
+                };
+
+                if (id === null) {
+                    store.add(record);
+                } else {
+                    store.put({ ...record, id: id });
+                }
 
                     transaction.oncomplete = () => resolve();
                     transaction.onabort = () => reject(transaction.error);
@@ -854,6 +902,7 @@
         function setBusy(busy) {
             byId("read-button").disabled = busy;
             byId("save-button").disabled = busy;
+            byId("cancel-edit").disabled = busy;
             receiptInput.disabled = busy;
             amountInput.readOnly = busy;
         }
@@ -927,9 +976,9 @@
             saveStatus.textContent = "Saving…";
 
             try {
-                await saveLocalExpense(expense);
+                await saveLocalExpense(expense, editingId);
 
-                expenseForm.reset();
+                resetExpenseForm();
                 receiptForm.reset();
                 receiptStatus.textContent = "";
                 saveStatus.textContent =
