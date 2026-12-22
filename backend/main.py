@@ -17,6 +17,8 @@ from backend.forecasting.forecasting import forecast_expenditure
 import pandas as pd
 from backend.forecasting.forecasting import forecast_series
 
+from backend.receipt_reader import read_receipt, extract_subtotal
+
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 MAX_RECEIPT_BYTES = 5 * 1024 * 1024
@@ -40,13 +42,9 @@ class Expense(ReceiptAmount):
     ]
 
 
-def predict_receipt_amount(image: Image.Image) -> Decimal | str | float | int:
-    """
-    Call your receipt model with the decoded RGB image here.
-    Return the final numeric amount, for example Decimal("149.50").
-    """
-    raise NotImplementedError("Connect your receipt model here.")
-
+def predict_receipt_amount(image: Image.Image) -> Decimal:
+    receipt = read_receipt(image)
+    return extract_subtotal(receipt)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -98,14 +96,14 @@ def extract_receipt(receipt: UploadFile = File(...)):
         ) from exc
 
     with image:
+            with image:
         try:
             predicted_amount = predict_receipt_amount(image)
-        except NotImplementedError as exc:
+        except ValueError as exc:
             raise HTTPException(
-                status_code=503,
-                detail="The receipt model has not been connected yet.",
+                status_code=422,
+                detail="Could not read a clear subtotal. Enter the amount manually.",
             ) from exc
-
     try:
         return ReceiptAmount(amount=predicted_amount)
     except ValidationError as exc:
