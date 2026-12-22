@@ -96,7 +96,6 @@ def extract_receipt(receipt: UploadFile = File(...)):
         ) from exc
 
     with image:
-            with image:
         try:
             predicted_amount = predict_receipt_amount(image)
         except ValueError as exc:

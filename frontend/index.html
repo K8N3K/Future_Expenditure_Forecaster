@@ -244,13 +244,20 @@
             <h2 id="receipt-heading">Read a receipt</h2>
             <p>Choose a JPEG to fill in the amount, or enter an expense manually.</p>
 
+            <p>Choose a receipt and its purchase date. The subtotal will be saved under Other.</p>
             <form id="receipt-form">
                 <label for="receipt">
                     Receipt photo
                     <input id="receipt" name="receipt" type="file"
-                           accept=".jpg,.jpeg,image/jpeg" required>
+                        accept=".jpg,.jpeg,image/jpeg" required>
                 </label>
-                <button id="read-button" type="submit">Read receipt</button>
+
+                <label for="receipt-date">
+                    Purchase date
+                    <input id="receipt-date" name="receipt_date" type="date" required>
+                </label>
+
+                <button id="read-button" type="submit">Read and save receipt</button>
             </form>
 
             <p id="receipt-status" role="status"></p>
@@ -966,15 +973,18 @@
         receiptForm.addEventListener("submit", async function (event) {
             event.preventDefault();
 
+            const dateInput = byId("receipt-date");
+            const purchaseDate = dateInput.value;
             const photo = receiptInput.files[0];
-            if (!photo) return;
+
+            if (!photo || !purchaseDate) return;
 
             const upload = new FormData();
             upload.append("receipt", photo);
 
             setBusy(true);
-            receiptStatus.textContent = "Reading receipt…";
-            saveStatus.textContent = "";
+            dateInput.disabled = true;
+            receiptStatus.textContent = "Reading receipt subtotal…";
 
             try {
                 const response = await fetch("/receipts/extract", {
@@ -986,32 +996,46 @@
                     const error = await response.json().catch(() => null);
                     receiptStatus.textContent = typeof error?.detail === "string"
                         ? error.detail
-                        : "Could not read the receipt. You can enter the amount manually.";
+                        : "Could not read the receipt. No expense was saved.";
                     return;
                 }
 
                 const result = await response.json();
+                const subtotal = String(result.amount ?? "").trim();
+
+                // Apply the same amount limits used by the manual expense form.
                 const candidate = amountInput.cloneNode();
                 candidate.readOnly = false;
-                candidate.value = String(result.amount ?? "").trim();
+                candidate.value = subtotal;
 
                 if (!candidate.checkValidity()) {
-                    receiptStatus.textContent =
-                        "Could not extract a valid amount. Enter the amount below.";
+                    receiptStatus.textContent = "The receipt subtotal is invalid. No expense was saved.";
                     return;
                 }
 
-                amountInput.value = candidate.value;
+                try {
+                    await saveLocalExpense({
+                        spent_on: purchaseDate,
+                        amount: subtotal,
+                        category: "Other"
+                    });
+                } catch {
+                    receiptStatus.textContent = "The subtotal was read, but saving it on this device failed.";
+                    return;
+                }
+
+                receiptForm.reset();
                 receiptStatus.textContent =
-                    `Receipt amount: ${rupees.format(candidate.valueAsNumber)}. Review it before saving.`;
+                    `Saved ${rupees.format(Number(subtotal))} under Other for ${purchaseDate}.`;
+
+                await loadExpenses();
             } catch {
-                receiptStatus.textContent =
-                    "Could not reach the receipt reader. You can enter the amount manually.";
+                receiptStatus.textContent = "Could not get a result from the receipt reader.";
             } finally {
+                dateInput.disabled = false;
                 setBusy(false);
             }
         });
-
         // Save the confirmed expense and refresh both tables.
         expenseForm.addEventListener("submit", async function (event) {
             event.preventDefault();
