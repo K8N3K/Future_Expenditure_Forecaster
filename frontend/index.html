@@ -20,6 +20,50 @@
             radial-gradient(ellipse at top left, #244d40, transparent 65%),
             radial-gradient(ellipse at top right, #243e50, transparent 60%);
     }
+
+    .chart-switch {
+    display: inline-flex;
+    gap: 3px;
+    margin: 10px 0 16px;
+    padding: 3px;
+    border: 1px solid currentColor;
+    border-radius: 9px;
+}
+
+.chart-switch button {
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.chart-switch button[aria-pressed="true"] {
+    background: #4946a6;
+    color: white;
+}
+
+.overview-bar-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-bottom: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.overview-bar {
+    grid-column: 1 / -1;
+    height: 8px;
+    border-radius: 4px;
+    background: #918bf0;
+}
+
+#overview-chart .category-donut::after {
+    display: none;
+}
 </style>
 <head>
     <meta charset="UTF-8">
@@ -206,8 +250,14 @@
             </div>
 
             <figure class="overview-figure">
-                <figcaption id="chart-caption">Last 6 months</figcaption>
-                <div class="spending-chart" id="spending-chart"></div>
+                <figcaption>Spending by category</figcaption>
+
+                <div class="chart-switch" role="group" aria-label="Chart type">
+                    <button type="button" id="show-bars" aria-pressed="true">Bars</button>
+                    <button type="button" id="show-pie" aria-pressed="false">Pie</button>
+                </div>
+
+                <div id="overview-chart"></div>
             </figure>
 
             <p class="forecast-note">
@@ -459,6 +509,67 @@
             return `${now.getFullYear()}-${month}-${day}`;
         }
 
+        let overviewChartType = "bars";
+
+        function renderOverviewChart(currentKey, monthly) {
+            const chart = byId("overview-chart");
+            const totals = new Map();
+
+            for (const expense of savedExpenses) {
+                if (periodStart(expense.spent_on, monthly) !== currentKey) continue;
+
+                const previous = totals.get(expense.category) ?? 0;
+                totals.set(expense.category, previous + expense.amount_paise);
+            }
+
+            chart.replaceChildren();
+
+            if (totals.size === 0) {
+                chart.textContent = monthly
+                    ? "No expenses recorded this month."
+                    : "No expenses recorded this week.";
+                return;
+            }
+
+            if (overviewChartType === "pie") {
+                drawCategoryChart(totals, chart);
+                return;
+            }
+
+            const categories = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+            const highest = categories[0][1];
+
+            for (const [category, paise] of categories) {
+                const row = document.createElement("div");
+                row.className = "overview-bar-row";
+
+                const name = document.createElement("span");
+                name.textContent = category;
+
+                const amount = document.createElement("strong");
+                amount.textContent = rupees.format(paise / 100);
+
+                const bar = document.createElement("div");
+                bar.className = "overview-bar";
+                bar.style.width = `${100 * paise / highest}%`;
+                bar.setAttribute("aria-hidden", "true");
+
+                row.append(name, amount, bar);
+                chart.append(row);
+            }
+        }
+
+        for (const type of ["bars", "pie"]) {
+            byId(`show-${type}`).addEventListener("click", () => {
+                overviewChartType = type;
+                byId("show-bars").setAttribute("aria-pressed", String(type === "bars"));
+                byId("show-pie").setAttribute("aria-pressed", String(type === "pie"));
+
+                const monthly = summaryPeriod.value === "monthly";
+                renderOverviewChart(periodStart(localToday(), monthly), monthly);
+            });
+        }
+
         function renderOverview(totals, monthly) {
             const currentKey = periodStart(localToday(), monthly);
             const current = totals.get(currentKey) ?? { paise: 0, count: 0 };
@@ -472,59 +583,7 @@
             byId("overview-detail").textContent =
                 `${formatPeriod(currentKey, monthly)} · ${current.count} ${noun}`;
 
-            byId("chart-caption").textContent = monthly
-                ? "Last 6 months · recorded spending"
-                : "Last 6 weeks · recorded spending";
-
-            const periods = [];
-
-            for (let offset = 5; offset >= 0; offset--) {
-                const date = asDate(currentKey);
-
-                if (monthly) {
-                    date.setUTCMonth(date.getUTCMonth() - offset);
-                } else {
-                    date.setUTCDate(date.getUTCDate() - 7 * offset);
-                }
-
-                const key = dateKey(date);
-                periods.push({
-                    key,
-                    label: (monthly ? chartMonth : chartWeek).format(date),
-                    paise: totals.get(key)?.paise ?? 0
-                });
-            }
-
-            const chart = byId("spending-chart");
-            chart.replaceChildren();
-            const highest = Math.max(1, ...periods.map(period => period.paise));
-
-            for (const period of periods) {
-                const column = document.createElement("div");
-                column.className = "chart-column";
-
-                const description =
-                    `${formatPeriod(period.key, monthly)}: ${rupees.format(period.paise / 100)}`;
-                column.title = description;
-                column.setAttribute("role", "img");
-                column.setAttribute("aria-label", description);
-
-                const track = document.createElement("div");
-                track.className = "chart-track";
-
-                const bar = document.createElement("div");
-                bar.className = "chart-bar";
-                bar.style.height = `${100 * period.paise / highest}%`;
-                if (period.paise > 0) bar.style.minHeight = "2px";
-
-                const label = document.createElement("span");
-                label.className = "chart-label";
-                label.textContent = period.label;
-
-                track.append(bar);
-                column.append(track, label);
-                chart.append(column);
-            }
+            renderOverviewChart(currentKey, monthly);
         }
 
         function renderSummary() {
@@ -654,8 +713,7 @@
             }
         }
 
-        function drawCategoryChart(totals) {
-            const container = byId("category-chart");
+        function drawCategoryChart(totals, container = byId("category-chart")) {
             container.replaceChildren();
 
             const totalPaise = [...totals.values()].reduce((sum, value) => sum + value, 0);
