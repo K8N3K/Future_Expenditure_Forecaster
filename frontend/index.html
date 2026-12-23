@@ -1,74 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-<style>
-    html body {
-        min-height: 100vh;
-        background-color: #edf4ec;
-        background-image:
-            radial-gradient(circle, #799b8280 1.3px, transparent 1.5px),
-            radial-gradient(ellipse at top left, #b9dec1, transparent 65%),
-            radial-gradient(ellipse at top right, #f1e1b7, transparent 60%);
-        background-size: 22px 22px, 70% 600px, 55% 500px;
-        background-position: top left, top left, top right;
-        background-repeat: repeat, no-repeat, no-repeat;
-    }
-
-    html[data-theme="dark"] body {
-        background-color: #101c1b;
-        background-image:
-            radial-gradient(circle, #a5cfb650 1.3px, transparent 1.5px),
-            radial-gradient(ellipse at top left, #244d40, transparent 65%),
-            radial-gradient(ellipse at top right, #243e50, transparent 60%);
-    }
-
-    .chart-switch {
-    display: inline-flex;
-    gap: 3px;
-    margin: 10px 0 16px;
-    padding: 3px;
-    border: 1px solid currentColor;
-    border-radius: 9px;
-}
-
-.chart-switch button {
-    padding: 4px 12px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-}
-
-.chart-switch button[aria-pressed="true"] {
-    background: #4946a6;
-    color: white;
-}
-
-.overview-bar-row {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: baseline;
-    gap: 4px 12px;
-    margin-bottom: 10px;
-    font-variant-numeric: tabular-nums;
-}
-
-.overview-bar {
-    grid-column: 1 / -1;
-    height: 8px;
-    border-radius: 4px;
-    background: #918bf0;
-}
-
-#overview-chart .category-donut::after {
-    display: none;
-}
-</style>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Future Expenditure Forecaster</title>
+    <link rel="stylesheet" href="/style.css?v=dashboard-2">
 
     <script>
         const themeKey = "forecaster-theme";
@@ -77,193 +13,102 @@
 
         try {
             const stored = localStorage.getItem(themeKey);
-            if (stored === "dark" || stored === "light") {
-                preferredTheme = stored;
-            }
+            if (stored === "light" || stored === "dark") preferredTheme = stored;
         } catch {
-            // Ignore localStorage errors (e.g., private browsing).
-
+            // The theme can still be changed for this visit.
         }
 
         function applyTheme() {
             const theme = preferredTheme ?? (systemTheme.matches ? "dark" : "light");
             document.documentElement.dataset.theme = theme;
-
-            const button = document.getElementById("theme-toggle");
-            if (button) {
-                button.setAttribute("aria-pressed", String(theme === "dark"));
-            }
+            document.getElementById("theme-toggle")
+                ?.setAttribute("aria-pressed", String(theme === "dark"));
         }
 
         applyTheme();
     </script>
-
-    <link rel="stylesheet" href="/style.css?v=charts-1">
-
-    <style>
-        html[data-theme="dark"] {
-            color-scheme: dark;
-            --page: #11191b;
-            --surface: #1b282b;
-            --field: #152023;
-            --text: #edf4f3;
-            --muted: #bdcecc;
-            --border: #506568;
-            --accent: #a8ddd4;
-        }
-
-        [hidden] {
-            display: none !important;
-        }
-
-        main > section.spending-overview {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-            align-items: center;
-            gap: 24px 48px;
-            padding: clamp(24px, 4vw, 44px);
-            border: 1px solid #315648;
-            border-radius: 20px;
-            background: linear-gradient(115deg, #102e26, #1c4839);
-            color: #f4f7ed;
-        }
-
-        main > section.spending-overview::after {
-            content: none;
-        }
-
-        .overview-copy,
-        .overview-figure {
-            min-width: 0;
-            margin: 0;
-        }
-
-        .overview-label,
-        .overview-figure figcaption {
-            margin: 0;
-            color: #c1d6c7;
-            font-size: 0.95rem;
-            font-weight: 600;
-        }
-
-        #forecast-heading.overview-amount {
-            margin: 8px 0;
-            color: #f7faef;
-            font: 500 clamp(2.5rem, 5.4vw, 4.75rem)/1.05 Georgia, serif;
-            letter-spacing: -0.055em;
-            overflow-wrap: anywhere;
-        }
-
-        .overview-detail {
-            margin: 0;
-            color: #d4e7d9;
-        }
-
-        .spending-chart {
-            display: grid;
-            grid-template-columns: repeat(6, minmax(0, 1fr));
-            gap: 8px;
-            margin-top: 12px;
-        }
-
-        .chart-column {
-            display: grid;
-            grid-template-rows: 84px auto;
-            gap: 6px;
-            min-width: 0;
-            text-align: center;
-        }
-
-        .chart-track {
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            border-bottom: 1px solid #71917e;
-        }
-
-        .chart-bar {
-            width: min(70%, 38px);
-            border-radius: 5px 5px 0 0;
-            background: #72aa90;
-        }
-
-        .chart-column:last-child .chart-bar {
-            background: #d5ee9c;
-        }
-
-        .chart-label {
-            color: #d4e7d9;
-            font-size: 0.8rem;
-        }
-
-        .forecast-note {
-            grid-column: 1 / -1;
-            margin: 0;
-            padding-top: 14px;
-            border-top: 1px solid #476b59;
-            color: #d4e7d9;
-            font-size: 0.9rem;
-        }
-
-        #summary-table .period-link {
-            min-height: 0;
-            padding: 4px 0;
-            border: 0;
-            background: transparent;
-            color: var(--accent, #176448);
-            font: inherit;
-            font-weight: 600;
-            text-align: left;
-            text-decoration: underline;
-            text-underline-offset: 4px;
-        }
-
-        #clear-period {
-            margin-bottom: 8px;
-        }
-
-        @media (max-width: 680px) {
-            main > section.spending-overview {
-                grid-template-columns: minmax(0, 1fr);
-                gap: 20px;
-            }
-        }
-    </style>
 </head>
 
 <body>
     <header>
         <h1>Future Expenditure Forecaster</h1>
-        <button id="theme-toggle" type="button" aria-pressed="false">
-            Dark mode
-        </button>
+        <button id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
     </header>
 
     <main>
         <section class="spending-overview" aria-labelledby="overview-label">
             <div class="overview-copy">
-                <h2 class="overview-label" id="overview-label">
-                    Recorded spending this month
-                </h2>
+                <h2 class="overview-label" id="overview-label">Recorded spending this month</h2>
                 <p class="overview-amount" id="forecast-heading">₹—</p>
                 <p class="overview-detail" id="overview-detail">Loading expenses…</p>
             </div>
 
             <figure class="overview-figure">
                 <figcaption>Spending by category</figcaption>
-
                 <div class="chart-switch" role="group" aria-label="Chart type">
-                    <button type="button" id="show-bars" aria-pressed="true">Bars</button>
-                    <button type="button" id="show-pie" aria-pressed="false">Pie</button>
+                    <button id="show-bars" type="button" aria-pressed="true">Bars</button>
+                    <button id="show-pie" type="button" aria-pressed="false">Pie</button>
                 </div>
-
                 <div id="overview-chart"></div>
             </figure>
 
             <p class="forecast-note">
                 <strong>Spending forecast</strong>
-                <span id="forecast-status"></span>
+                <span id="forecast-status" role="status"></span>
             </p>
+        </section>
+
+        <section aria-labelledby="receipt-heading">
+            <h2 id="receipt-heading">Read a receipt</h2>
+            <p>Choose a JPEG and its purchase date. The subtotal will be saved under Other.</p>
+
+            <form id="receipt-form">
+                <label for="receipt">
+                    Receipt photo
+                    <input id="receipt" name="receipt" type="file"
+                           accept=".jpg,.jpeg,image/jpeg" required>
+                </label>
+                <label for="receipt-date">
+                    Purchase date
+                    <input id="receipt-date" name="receipt_date" type="date" required>
+                </label>
+                <button id="read-button" type="submit">Read and save receipt</button>
+            </form>
+
+            <p id="receipt-status" role="status"></p>
+        </section>
+
+        <section aria-labelledby="expense-heading">
+            <h2 id="expense-heading">Add an expense</h2>
+
+            <form id="expense-form">
+                <label for="spent_on">
+                    Purchase date
+                    <input id="spent_on" name="spent_on" type="date" required>
+                </label>
+                <label for="amount">
+                    Amount (₹)
+                    <input id="amount" name="amount" type="number"
+                           min="0.01" max="999999999999.99" step="0.01"
+                           placeholder="149.50" required>
+                </label>
+                <label for="category">
+                    Category
+                    <select id="category" name="category" required>
+                        <option value="">Choose a category</option>
+                        <option>Food</option>
+                        <option>Groceries</option>
+                        <option>Transport</option>
+                        <option>Housing</option>
+                        <option>Entertainment</option>
+                        <option>Other</option>
+                    </select>
+                </label>
+                <button id="save-button" type="submit">Save expense</button>
+                <button id="cancel-edit" type="button" hidden>Cancel edit</button>
+            </form>
+
+            <p id="save-status" role="status"></p>
         </section>
 
         <section aria-labelledby="summary-heading">
@@ -290,135 +135,400 @@
             </table>
         </section>
 
-        <section aria-labelledby="receipt-heading">
-            <h2 id="receipt-heading">Read a receipt</h2>
-            <p>Choose a JPEG to fill in the amount, or enter an expense manually.</p>
-
-            <p>Choose a receipt and its purchase date. The subtotal will be saved under Other.</p>
-            <form id="receipt-form">
-                <label for="receipt">
-                    Receipt photo
-                    <input id="receipt" name="receipt" type="file"
-                        accept=".jpg,.jpeg,image/jpeg" required>
-                </label>
-
-                <label for="receipt-date">
-                    Purchase date
-                    <input id="receipt-date" name="receipt_date" type="date" required>
-                </label>
-
-                <button id="read-button" type="submit">Read and save receipt</button>
-            </form>
-
-            <p id="receipt-status" role="status"></p>
-        </section>
-
-        <section aria-labelledby="expense-heading">
-            <h2 id="expense-heading">Add an expense</h2>
-
-            <form id="expense-form">
-                <label for="spent_on">
-                    Purchase date
-                    <input id="spent_on" name="spent_on" type="date" required>
-                </label>
-
-                <label for="amount">
-                    Amount (₹)
-                    <input id="amount" name="amount" type="number"
-                           min="0.01" max="999999999999.99" step="0.01"
-                           placeholder="149.50" required>
-                </label>
-
-                <label for="category">
-                    Category
-                    <select id="category" name="category" required>
-                        <option value="">Choose a category</option>
-                        <option>Food</option>
-                        <option>Groceries</option>
-                        <option>Transport</option>
-                        <option>Housing</option>
-                        <option>Entertainment</option>
-                        <option>Other</option>
-                    </select>
-                </label>
-
-                <button id="save-button" type="submit">Save expense</button>
-                <button id="cancel-edit" type="button" hidden>Cancel edit</button>
-            </form>
-
-            <p id="save-status" role="status"></p>
-        </section>
-
         <section aria-labelledby="history-heading">
             <h2 id="history-heading">Expense history</h2>
             <button id="clear-period" type="button" hidden>Show all expenses</button>
             <p id="history-status" role="status">Loading expenses…</p>
 
             <div id="history-view-controls" role="group" aria-label="Expense history view" hidden>
-                <button type="button" id="show-purchases" aria-pressed="true">Purchases</button>
-                <button type="button" id="show-charts" aria-pressed="false">Charts</button>
+                <button id="show-purchases" type="button" aria-pressed="true">Purchases</button>
+                <button id="show-charts" type="button" aria-pressed="false">Charts</button>
             </div>
 
             <div id="history-charts" hidden>
                 <h3>Daily spending</h3>
                 <div id="daily-bars"></div>
-
                 <h3>Spending by category</h3>
                 <div id="category-chart"></div>
             </div>
 
-            <table id="history-table" hidden>
-                <thead>
-                    <tr>
-                        <th scope="col">Date</th>
-                        <th scope="col">Category</th>
-                        <th scope="col">Amount</th>
-                        <th scope="col">Action</th>
-                    </tr>
-                </thead>
-                <tbody id="history-body"></tbody>
-            </table>
+            <div class="table-scroll">
+                <table id="history-table" hidden>
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Amount</th>
+                            <th scope="col">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-body"></tbody>
+                </table>
+            </div>
         </section>
     </main>
 
     <script>
-        // Keep the overview in the forecast area of the existing dashboard grid.
-        document.querySelector(".spending-overview").style.gridArea = "forecast";
-
         const byId = id => document.getElementById(id);
-
-        const themeToggle = byId("theme-toggle");
         const summaryPeriod = byId("summary-period");
-        const clearPeriodButton = byId("clear-period");
-
-        const receiptForm = byId("receipt-form");
-        const receiptInput = byId("receipt");
-        const receiptStatus = byId("receipt-status");
-
         const expenseForm = byId("expense-form");
-        const amountInput = byId("amount");
-        const saveStatus = byId("save-status");
+        const receiptForm = byId("receipt-form");
+        const money = new Intl.NumberFormat("en-IN", {
+            style: "currency", currency: "INR"
+        });
+        const formatPaise = paise => money.format(paise / 100);
+
+        const categoryColors = {
+            Food: "#8877dc",
+            Groceries: "#d9a04b",
+            Transport: "#5990d1",
+            Housing: "#ac77be",
+            Entertainment: "#d07792",
+            Other: "#8590a5",
+            Total: "#aa856d"
+        };
+
+        let savedExpenses = [];
+        let selectedPeriod = null;
         let editingId = null;
+        let chartType = "bars";
+        let historyView = "purchases";
+        let forecastRequest = 0;
+        let busy = false;
+
+        applyTheme();
+        systemTheme.addEventListener("change", applyTheme);
+        byId("theme-toggle").addEventListener("click", () => {
+            preferredTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+            applyTheme();
+            try {
+                localStorage.setItem(themeKey, preferredTheme);
+            } catch {
+                // The selected theme still applies for this visit.
+            }
+        });
+
+        // Keep the database name, version and store used by existing installations.
+        const database = new Promise((resolve, reject) => {
+            const request = indexedDB.open("future-expenditure-forecaster", 1);
+            request.onupgradeneeded = () => {
+                request.result.createObjectStore("expenses", {
+                    keyPath: "id",
+                    autoIncrement: true
+                });
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+
+        async function useStore(mode, operation) {
+            const db = await database;
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction("expenses", mode);
+                const request = operation(transaction.objectStore("expenses"));
+                transaction.oncomplete = () => resolve(request.result);
+                transaction.onabort = () => reject(transaction.error ?? request.error);
+            });
+        }
+
+        function dateKey(date) {
+            return date.toISOString().slice(0, 10);
+        }
+
+        function offsetDay(key, offset) {
+            const date = new Date(`${key}T00:00:00Z`);
+            date.setUTCDate(date.getUTCDate() + offset);
+            return dateKey(date);
+        }
+
+        function todayKey() {
+            const today = new Date();
+            const month = String(today.getMonth() + 1).padStart(2, "0");
+            const day = String(today.getDate()).padStart(2, "0");
+            return `${today.getFullYear()}-${month}-${day}`;
+        }
+
+        function periodStart(key) {
+            if (summaryPeriod.value === "monthly") return `${key.slice(0, 7)}-01`;
+            const weekday = new Date(`${key}T00:00:00Z`).getUTCDay();
+            return offsetDay(key, -((weekday + 6) % 7));
+        }
+
+        function formatDate(key, options) {
+            return new Date(`${key}T00:00:00Z`).toLocaleDateString("en-IN", {
+                ...options, timeZone: "UTC"
+            });
+        }
+
+        function periodLabel(key) {
+            if (summaryPeriod.value === "monthly") {
+                return formatDate(key, { month: "long", year: "numeric" });
+            }
+            const options = { day: "numeric", month: "short", year: "numeric" };
+            return `${formatDate(key, options)} – ${formatDate(offsetDay(key, 6), options)}`;
+        }
+
+        function groupAmounts(expenses, getKey) {
+            const totals = new Map();
+            for (const expense of expenses) {
+                const key = getKey(expense);
+                totals.set(key, (totals.get(key) ?? 0) + expense.amount_paise);
+            }
+            return totals;
+        }
+
+        function drawCategories(container, expenses, view) {
+            container.replaceChildren();
+            const totals = groupAmounts(expenses, expense => expense.category);
+            const entries = [...totals].sort((a, b) => b[1] - a[1]);
+
+            if (!entries.length) {
+                container.textContent = "No spending recorded for this period.";
+                return;
+            }
+
+            if (view === "bars") {
+                const highest = entries[0][1];
+                for (const [category, paise] of entries) {
+                    const row = document.createElement("div");
+                    row.className = "overview-bar-row";
+
+                    const label = document.createElement("span");
+                    label.textContent = category;
+                    const amount = document.createElement("strong");
+                    amount.textContent = formatPaise(paise);
+                    const bar = document.createElement("div");
+                    bar.className = "overview-bar";
+                    bar.style.width = `${100 * paise / highest}%`;
+                    bar.setAttribute("aria-hidden", "true");
+
+                    row.append(label, amount, bar);
+                    container.append(row);
+                }
+                return;
+            }
+
+            const total = entries.reduce((sum, entry) => sum + entry[1], 0);
+            const pie = document.createElement("div");
+            pie.className = "category-donut";
+            pie.setAttribute("aria-hidden", "true");
+            const legend = document.createElement("ul");
+            legend.className = "category-legend";
+
+            const stops = [];
+            let running = 0;
+            for (const [category, paise] of entries) {
+                const color = Object.hasOwn(categoryColors, category)
+                    ? categoryColors[category] : "#8590a5";
+                const start = 100 * running / total;
+                running += paise;
+                stops.push(`${color} ${start}% ${100 * running / total}%`);
+
+                const item = document.createElement("li");
+                const dot = document.createElement("span");
+                dot.className = "category-dot";
+                dot.style.backgroundColor = color;
+                item.append(dot, `${category} · ${formatPaise(paise)} · ${(100 * paise / total).toFixed(1)}%`);
+                legend.append(item);
+            }
+            pie.style.background = `conic-gradient(${stops.join(", ")})`;
+            container.append(pie, legend);
+        }
+
+        function drawDailyBars(expenses) {
+            const container = byId("daily-bars");
+            container.replaceChildren();
+
+            const monthly = summaryPeriod.value === "monthly";
+            const start = new Date(`${selectedPeriod}T00:00:00Z`);
+            const days = monthly
+                ? new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate()
+                : 7;
+            const totals = groupAmounts(expenses, expense => expense.spent_on);
+            const highest = Math.max(1, ...totals.values());
+
+            for (let day = 0; day < days; day++) {
+                const key = offsetDay(selectedPeriod, day);
+                const paise = totals.get(key) ?? 0;
+                const column = document.createElement("div");
+                column.className = "daily-column";
+                column.title = `${key} · ${formatPaise(paise)}`;
+                column.setAttribute("role", "img");
+                column.setAttribute("aria-label", column.title);
+
+                const track = document.createElement("div");
+                track.className = "daily-track";
+                const bar = document.createElement("div");
+                bar.className = "daily-bar";
+                bar.style.height = `${100 * paise / highest}%`;
+                if (paise > 0) bar.style.minHeight = "2px";
+
+                track.append(bar);
+                column.append(track, monthly ? String(day + 1) : formatDate(key, { weekday: "short" }));
+                container.append(column);
+            }
+        }
+
+        function renderOverview() {
+            const key = periodStart(todayKey());
+            const expenses = savedExpenses.filter(expense => periodStart(expense.spent_on) === key);
+            const total = expenses.reduce((sum, expense) => sum + expense.amount_paise, 0);
+            const unit = summaryPeriod.value === "monthly" ? "month" : "week";
+
+            byId("overview-label").textContent = `Recorded spending this ${unit}`;
+            byId("forecast-heading").textContent = formatPaise(total);
+            byId("overview-detail").textContent =
+                `${periodLabel(key)} · ${expenses.length} ${expenses.length === 1 ? "purchase" : "purchases"}`;
+
+            drawCategories(byId("overview-chart"), expenses, chartType);
+        }
+
+        async function loadForecast(totals) {
+            const requestId = ++forecastRequest;
+            const status = byId("forecast-status");
+            const period = summaryPeriod.value;
+            status.textContent = "Calculating forecast…";
+
+            try {
+                const response = await fetch("/forecast", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ period, totals_paise: Object.fromEntries(totals) })
+                });
+                if (!response.ok) throw new Error("Forecast unavailable");
+                const result = await response.json();
+                if (requestId !== forecastRequest) return;
+
+                if (result.prediction == null) {
+                    const unit = period === "monthly" ? "months" : "weeks";
+                    status.textContent = Number.isInteger(result.completed_periods)
+                        ? `${result.completed_periods} of 3 completed ${unit} recorded.`
+                        : `Need at least 3 completed ${unit} of history.`;
+                } else {
+                    status.textContent = `Estimated ${period} spending: ${money.format(result.prediction)}`;
+                }
+            } catch {
+                if (requestId === forecastRequest) status.textContent = "Could not load the forecast.";
+            }
+        }
+
+        function renderSummary() {
+            const totals = groupAmounts(savedExpenses, expense => periodStart(expense.spent_on));
+            const body = byId("summary-body");
+            body.replaceChildren();
+            byId("period-heading").textContent = summaryPeriod.value === "monthly" ? "Month" : "Week";
+            byId("summary-table").hidden = totals.size === 0;
+            byId("summary-status").textContent = totals.size
+                ? "Select a period to see its purchases and charts."
+                : "Your spending totals will appear here.";
+
+            for (const key of [...totals.keys()].sort().reverse()) {
+                const row = body.insertRow();
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "period-link";
+                button.textContent = periodLabel(key);
+                button.addEventListener("click", () => {
+                    selectedPeriod = key;
+                    historyView = "purchases";
+                    renderHistory();
+                    byId("clear-period").focus();
+                });
+                row.insertCell().append(button);
+                row.insertCell().textContent = formatPaise(totals.get(key));
+            }
+
+            renderOverview();
+            loadForecast(totals);
+        }
+
+        function renderHistory() {
+            const expenses = selectedPeriod
+                ? savedExpenses.filter(expense => periodStart(expense.spent_on) === selectedPeriod)
+                : savedExpenses;
+
+            const showCharts = Boolean(selectedPeriod) && historyView === "charts";
+            byId("history-view-controls").hidden = !selectedPeriod;
+            byId("clear-period").hidden = !selectedPeriod;
+            byId("history-charts").hidden = !showCharts;
+            byId("history-table").hidden = showCharts || expenses.length === 0;
+            byId("show-purchases").setAttribute("aria-pressed", String(!showCharts));
+            byId("show-charts").setAttribute("aria-pressed", String(showCharts));
+
+            if (selectedPeriod) {
+                const total = expenses.reduce((sum, expense) => sum + expense.amount_paise, 0);
+                byId("history-status").textContent =
+                    `${periodLabel(selectedPeriod)} · ${expenses.length} ${expenses.length === 1 ? "purchase" : "purchases"} · ${formatPaise(total)}`;
+            } else {
+                byId("history-status").textContent = expenses.length ? "" : "Your saved expenses will appear here.";
+            }
+
+            const body = byId("history-body");
+            body.replaceChildren();
+            if (showCharts) {
+                drawDailyBars(expenses);
+                drawCategories(byId("category-chart"), expenses, "pie");
+                return;
+            }
+
+            for (const expense of expenses) {
+                const row = body.insertRow();
+                row.insertCell().textContent = expense.spent_on;
+                row.insertCell().textContent = expense.category;
+                row.insertCell().textContent = formatPaise(expense.amount_paise);
+
+                const edit = document.createElement("button");
+                edit.type = "button";
+                edit.textContent = "Edit";
+                edit.addEventListener("click", () => startEditing(expense));
+
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.textContent = "Delete";
+                remove.addEventListener("click", () => deleteExpense(expense));
+
+                row.insertCell().append(edit, " ", remove);
+            }
+        }
+
+        async function loadExpenses() {
+            try {
+                savedExpenses = await useStore("readonly", store => store.getAll());
+                savedExpenses.sort((a, b) => b.spent_on.localeCompare(a.spent_on) || b.id - a.id);
+                summaryPeriod.disabled = false;
+                renderSummary();
+                renderHistory();
+            } catch {
+                byId("overview-detail").textContent = "Could not refresh spending data.";
+                byId("history-status").textContent = "Could not read the expenses saved on this device.";
+                byId("summary-status").textContent = "Reload the page to try again.";
+            }
+        }
+
+        function setBusy(value) {
+            busy = value;
+            for (const control of [...expenseForm.elements, ...receiptForm.elements]) {
+                control.disabled = value;
+            }
+        }
 
         function startEditing(expense) {
-            if (byId("save-button").disabled) return;
-
+            if (busy) return;
             editingId = expense.id;
             byId("spent_on").value = expense.spent_on;
-            amountInput.value = (expense.amount_paise / 100).toFixed(2);
+            byId("amount").value = (expense.amount_paise / 100).toFixed(2);
 
-            const categoryInput = byId("category");
-            // Older entries may use a category that is no longer in the dropdown.
-            if (![...categoryInput.options].some(option => option.value === expense.category)) {
-                categoryInput.add(new Option(expense.category, expense.category));
+            const select = byId("category");
+            if (![...select.options].some(option => option.value === expense.category)) {
+                select.add(new Option(expense.category, expense.category));
             }
-            categoryInput.value = expense.category;
+            select.value = expense.category;
 
             byId("expense-heading").textContent = "Edit expense";
             byId("save-button").textContent = "Save changes";
             byId("cancel-edit").hidden = false;
-            saveStatus.textContent = "";
-            amountInput.focus();
+            byId("save-status").textContent = "";
+            byId("amount").focus();
         }
 
         function resetExpenseForm() {
@@ -429,702 +539,140 @@
             byId("cancel-edit").hidden = true;
         }
 
-        byId("cancel-edit").addEventListener("click", function () {
-            resetExpenseForm();
-            saveStatus.textContent = "Edit cancelled.";
-        });
+        async function deleteExpense(expense) {
+            if (busy) return;
+            const description = `${formatPaise(expense.amount_paise)} for ${expense.category} on ${expense.spent_on}`;
+            if (!window.confirm(`Delete ${description}?`)) return;
 
-        const rupees = new Intl.NumberFormat("en-IN", {
-            style: "currency",
-            currency: "INR"
-        });
-
-        function dateFormatter(options) {
-            return new Intl.DateTimeFormat("en-IN", {
-                ...options,
-                timeZone: "UTC"
-            });
+            setBusy(true);
+            try {
+                await useStore("readwrite", store => store.delete(expense.id));
+                if (editingId === expense.id) resetExpenseForm();
+                byId("save-status").textContent = `Deleted ${description}.`;
+                await loadExpenses();
+            } catch {
+                byId("save-status").textContent = "Could not delete this expense. Try again.";
+            } finally {
+                setBusy(false);
+            }
         }
 
-        const monthLabel = dateFormatter({ month: "long", year: "numeric" });
-        const dayLabel = dateFormatter({
-            day: "numeric", month: "short", year: "numeric"
+        expenseForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (busy) return;
+
+            const expense = {
+                spent_on: byId("spent_on").value,
+                amount_paise: Math.round(byId("amount").valueAsNumber * 100),
+                category: byId("category").value
+            };
+            if (editingId !== null) expense.id = editingId;
+
+            setBusy(true);
+            byId("save-status").textContent = "Saving…";
+            try {
+                await useStore("readwrite", store => store.put(expense));
+                resetExpenseForm();
+                byId("save-status").textContent = `Saved ${formatPaise(expense.amount_paise)} for ${expense.category}.`;
+                await loadExpenses();
+            } catch {
+                byId("save-status").textContent = "Could not save this expense on this device.";
+            } finally {
+                setBusy(false);
+            }
         });
-        const chartMonth = dateFormatter({ month: "short" });
-        const chartWeek = dateFormatter({ day: "numeric", month: "short" });
 
-        let savedExpenses = [];
-        let selectedPeriod = null;
-        let latestLoad = 0;
+        receiptForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (busy) return;
 
-        // Theme
-        applyTheme();
-        systemTheme.addEventListener("change", applyTheme);
+            const date = byId("receipt-date").value;
+            const photo = byId("receipt").files[0];
+            if (!date || !photo) return;
 
-        themeToggle.addEventListener("click", function () {
-            preferredTheme = document.documentElement.dataset.theme === "dark"
-                ? "light"
-                : "dark";
-
-            applyTheme();
+            const upload = new FormData();
+            upload.append("receipt", photo);
+            const status = byId("receipt-status");
+            setBusy(true);
+            status.textContent = "Reading receipt subtotal…";
 
             try {
-                localStorage.setItem(themeKey, preferredTheme);
-            } catch {
-                // Keep the selected theme for this visit.
-            }
-        });
-
-        // Dates from FastAPI arrive as YYYY-MM-DD.
-        function asDate(dateString) {
-            return new Date(dateString + "T00:00:00Z");
-        }
-
-        function dateKey(date) {
-            return date.toISOString().slice(0, 10);
-        }
-
-        function periodStart(purchaseDate, monthly) {
-            if (monthly) return purchaseDate.slice(0, 7) + "-01";
-
-            const date = asDate(purchaseDate);
-            const daysSinceMonday = (date.getUTCDay() + 6) % 7;
-            date.setUTCDate(date.getUTCDate() - daysSinceMonday);
-            return dateKey(date);
-        }
-
-        function formatPeriod(key, monthly) {
-            const start = asDate(key);
-            if (monthly) return monthLabel.format(start);
-
-            const end = new Date(start);
-            end.setUTCDate(end.getUTCDate() + 6);
-            return `${dayLabel.format(start)} – ${dayLabel.format(end)}`;
-        }
-
-        function localToday() {
-            const now = new Date();
-            const month = String(now.getMonth() + 1).padStart(2, "0");
-            const day = String(now.getDate()).padStart(2, "0");
-            return `${now.getFullYear()}-${month}-${day}`;
-        }
-
-        let overviewChartType = "bars";
-
-        function renderOverviewChart(currentKey, monthly) {
-            const chart = byId("overview-chart");
-            const totals = new Map();
-
-            for (const expense of savedExpenses) {
-                if (periodStart(expense.spent_on, monthly) !== currentKey) continue;
-
-                const previous = totals.get(expense.category) ?? 0;
-                totals.set(expense.category, previous + expense.amount_paise);
-            }
-
-            chart.replaceChildren();
-
-            if (totals.size === 0) {
-                chart.textContent = monthly
-                    ? "No expenses recorded this month."
-                    : "No expenses recorded this week.";
-                return;
-            }
-
-            if (overviewChartType === "pie") {
-                drawCategoryChart(totals, chart);
-                return;
-            }
-
-            const categories = [...totals.entries()].sort((a, b) => b[1] - a[1]);
-            const highest = categories[0][1];
-
-            for (const [category, paise] of categories) {
-                const row = document.createElement("div");
-                row.className = "overview-bar-row";
-
-                const name = document.createElement("span");
-                name.textContent = category;
-
-                const amount = document.createElement("strong");
-                amount.textContent = rupees.format(paise / 100);
-
-                const bar = document.createElement("div");
-                bar.className = "overview-bar";
-                bar.style.width = `${100 * paise / highest}%`;
-                bar.setAttribute("aria-hidden", "true");
-
-                row.append(name, amount, bar);
-                chart.append(row);
-            }
-        }
-
-        for (const type of ["bars", "pie"]) {
-            byId(`show-${type}`).addEventListener("click", () => {
-                overviewChartType = type;
-                byId("show-bars").setAttribute("aria-pressed", String(type === "bars"));
-                byId("show-pie").setAttribute("aria-pressed", String(type === "pie"));
-
-                const monthly = summaryPeriod.value === "monthly";
-                renderOverviewChart(periodStart(localToday(), monthly), monthly);
-            });
-        }
-
-        function renderOverview(totals, monthly) {
-            const currentKey = periodStart(localToday(), monthly);
-            const current = totals.get(currentKey) ?? { paise: 0, count: 0 };
-
-            byId("overview-label").textContent = monthly
-                ? "Recorded spending this month"
-                : "Recorded spending this week";
-
-            byId("forecast-heading").textContent = rupees.format(current.paise / 100);
-            const noun = current.count === 1 ? "purchase" : "purchases";
-            byId("overview-detail").textContent =
-                `${formatPeriod(currentKey, monthly)} · ${current.count} ${noun}`;
-
-            renderOverviewChart(currentKey, monthly);
-        }
-
-        function renderSummary() {
-            const monthly = summaryPeriod.value === "monthly";
-            const totals = new Map();
-
-            for (const expense of savedExpenses) {
-                const key = periodStart(expense.spent_on, monthly);
-                const total = totals.get(key) ?? { paise: 0, count: 0 };
-                total.paise += expense.amount_paise;
-                total.count += 1;
-                totals.set(key, total);
-            }
-
-            renderOverview(totals, monthly);
-            byId("period-heading").textContent = monthly ? "Month" : "Week";
-
-            const body = byId("summary-body");
-            body.replaceChildren();
-
-            for (const key of Array.from(totals.keys()).sort().reverse()) {
-                const row = body.insertRow();
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "period-link";
-                button.textContent = formatPeriod(key, monthly);
-                button.setAttribute("aria-controls", "history-table");
-
-                button.addEventListener("click", function () {
-                    selectedPeriod = { key, monthly };
-                    renderHistory();
-                    clearPeriodButton.focus();
-                });
-
-                row.insertCell().append(button);
-                row.insertCell().textContent = rupees.format(totals.get(key).paise / 100);
-            }
-
-            byId("summary-table").hidden = totals.size === 0;
-            byId("summary-status").textContent = totals.size
-                ? ""
-                : "Add an expense to see your spending summary.";
-
-            loadForecast(totals, monthly);
-        }
-
-        let historyView = "purchases";
-
-        byId("show-purchases").addEventListener("click", function () {
-            historyView = "purchases";
-            renderHistory();
-        });
-
-        byId("show-charts").addEventListener("click", function () {
-            historyView = "charts";
-            renderHistory();
-        });
-
-        function renderPeriodCharts(expenses, period) {
-            const dailyTotals = new Map();
-            const categoryTotals = new Map();
-
-            // Start every day at zero so the bar chart shows the whole week or month.
-            const firstDay = asDate(period.key);
-            const end = new Date(firstDay);
-
-            if (period.monthly) {
-                end.setUTCMonth(end.getUTCMonth() + 1);
-            } else {
-                end.setUTCDate(end.getUTCDate() + 7);
-            }
-
-            for (const day = new Date(firstDay); day < end; day.setUTCDate(day.getUTCDate() + 1)) {
-                dailyTotals.set(dateKey(day), 0);
-            }
-
-            // One pass through the purchases gives us both breakdowns.
-            for (const expense of expenses) {
-                const date = expense.spent_on;
-                const category = expense.category;
-                const paise = expense.amount_paise;
-
-                dailyTotals.set(date, dailyTotals.get(date) + paise);
-                categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + paise);
-            }
-
-            drawDailyBars(dailyTotals, period.monthly);
-            drawCategoryChart(categoryTotals);
-        }
-
-        function drawDailyBars(totals, monthly) {
-            const container = byId("daily-bars");
-            container.replaceChildren();
-
-            const highest = Math.max(1, ...totals.values());
-            const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-            for (const [key, paise] of totals) {
-                const date = asDate(key);
-                const dayNumber = date.getUTCDate();
-                const column = document.createElement("div");
-                column.className = "daily-column";
-
-                const description = `${dayLabel.format(date)}: ${rupees.format(paise / 100)}`;
-                column.title = description;
-                column.setAttribute("role", "img");
-                column.setAttribute("aria-label", description);
-
-                const track = document.createElement("div");
-                track.className = "daily-track";
-
-                const bar = document.createElement("div");
-                bar.className = "daily-bar";
-                bar.style.height = `${100 * paise / highest}%`;
-                if (paise > 0) bar.style.minHeight = "2px";
-
-                const label = document.createElement("span");
-                if (!monthly) {
-                    label.textContent = weekdayNames[date.getUTCDay()];
-                } else if (dayNumber === 1 || dayNumber % 1 === 0) {
-                    label.textContent = dayNumber;
+                const response = await fetch("/receipts/extract", { method: "POST", body: upload });
+                const result = await response.json().catch(() => null);
+                if (!response.ok) {
+                    status.textContent = typeof result?.detail === "string"
+                        ? result.detail : "Could not read this receipt.";
+                    return;
                 }
 
-                track.append(bar);
-                column.append(track, label);
-                container.append(column);
+                const candidate = byId("amount").cloneNode();
+                candidate.disabled = false;
+                candidate.value = String(result?.amount ?? "").trim();
+                if (!candidate.checkValidity()) {
+                    status.textContent = "The reader returned an invalid subtotal. Enter the expense manually.";
+                    return;
+                }
+
+                const paise = Math.round(candidate.valueAsNumber * 100);
+                try {
+                    await useStore("readwrite", store => store.add({
+                        spent_on: date,
+                        amount_paise: paise,
+                        category: "Other"
+                    }));
+                } catch {
+                    status.textContent = "The subtotal was read, but saving it on this device failed.";
+                    return;
+                }
+
+                receiptForm.reset();
+                status.textContent = `Saved ${formatPaise(paise)} under Other for ${date}.`;
+                await loadExpenses();
+            } catch {
+                status.textContent = "Could not reach the receipt reader. Try again.";
+            } finally {
+                setBusy(false);
             }
-        }
+        });
 
-        function drawCategoryChart(totals, container = byId("category-chart")) {
-            container.replaceChildren();
+        byId("cancel-edit").addEventListener("click", () => {
+            resetExpenseForm();
+            byId("save-status").textContent = "Edit cancelled.";
+        });
 
-            const totalPaise = [...totals.values()].reduce((sum, value) => sum + value, 0);
-            if (totalPaise === 0) {
-                container.textContent = "No spending recorded for this period.";
-                return;
-            }
+        byId("receipt").addEventListener("change", () => {
+            byId("receipt-status").textContent = "";
+        });
 
-            const colors = {
-                Food: "#3d9775",
-                Groceries: "#d49b36",
-                Transport: "#598bce",
-                Housing: "#a278c2",
-                Entertainment: "#d27485",
-                Other: "#929d57",
-                Total: "#8a959d"
-            };
-
-            const donut = document.createElement("div");
-            donut.className = "category-donut";
-            donut.setAttribute("aria-hidden", "true");
-
-            const legend = document.createElement("ul");
-            legend.className = "category-legend";
-
-            const stops = [];
-            let runningPaise = 0;
-            const categories = [...totals.entries()].sort((a, b) => b[1] - a[1]);
-
-            for (const [category, paise] of categories) {
-                const color = colors[category] ?? "#888";
-                const start = 100 * runningPaise / totalPaise;
-                runningPaise += paise;
-                const end = 100 * runningPaise / totalPaise;
-                stops.push(`${color} ${start}% ${end}%`);
-
-                const item = document.createElement("li");
-                const dot = document.createElement("span");
-                dot.className = "category-dot";
-                dot.style.backgroundColor = color;
-
-                const share = (100 * paise / totalPaise).toFixed(1);
-                item.append(dot, `${category} · ${rupees.format(paise / 100)} · ${share}%`);
-                legend.append(item);
-            }
-
-            donut.style.background = `conic-gradient(${stops.join(", ")})`;
-            container.append(donut, legend);
-        }
-
-        function renderHistory() {
-            let visible = savedExpenses;
-
-            if (selectedPeriod) {
-                const { key, monthly } = selectedPeriod;
-                visible = savedExpenses.filter(expense =>
-                    periodStart(expense.spent_on, monthly) === key
-                );
-            }
-
-            const body = byId("history-body");
-            body.replaceChildren();
-
-            for (const expense of visible) {
-                const row = body.insertRow();
-                row.insertCell().textContent = expense.spent_on;
-                row.insertCell().textContent = expense.category;
-                row.insertCell().textContent = rupees.format(expense.amount_paise / 100);
-                const editButton = document.createElement("button");
-                editButton.type = "button";
-                editButton.textContent = "Edit";
-                editButton.addEventListener("click", () => startEditing(expense));
-                const deleteButton = document.createElement("button");
-                deleteButton.type = "button";
-                deleteButton.textContent = "Delete";
-
-                deleteButton.addEventListener("click", async function () {
-                    if (byId("save-button").disabled) return;
-
-                    const amount = rupees.format(expense.amount_paise / 100);
-                    const confirmed = window.confirm(
-                        `Delete the ${amount} ${expense.category} expense from ${expense.spent_on}?`
-                    );
-
-                    if (!confirmed) return;
-
-                    setBusy(true);
-
-                    try {
-                        await deleteLocalExpense(expense.id);
-
-                        // Close the edit form if it was showing the purchase just deleted.
-                        if (editingId === expense.id) {
-                            resetExpenseForm();
-                        }
-
-                        saveStatus.textContent = `Deleted ${amount} from ${expense.category}.`;
-                        await loadExpenses();
-                    } catch {
-                        saveStatus.textContent = "Could not delete the expense. Please try again.";
-                    } finally {
-                        setBusy(false);
-                    }
-                });
-
-                row.insertCell().append(editButton, " ", deleteButton);
-            }
-
-            if (!selectedPeriod) {
-                historyView = "purchases";
-            }
-
-            const showingCharts = historyView === "charts";
-
-            byId("history-view-controls").hidden = !selectedPeriod;
-            byId("history-table").hidden = showingCharts || visible.length === 0;
-            byId("history-charts").hidden = !showingCharts;
-            if (showingCharts && selectedPeriod) {
-                renderPeriodCharts(visible, selectedPeriod);
-            }
-
-            byId("show-purchases").setAttribute("aria-pressed", String(!showingCharts));
-            byId("show-charts").setAttribute("aria-pressed", String(showingCharts));
-            clearPeriodButton.hidden = selectedPeriod === null;
-
-            if (selectedPeriod) {
-                const label = formatPeriod(selectedPeriod.key, selectedPeriod.monthly);
-                const total = visible.reduce((sum, expense) => sum + expense.amount_paise, 0);
-                const noun = visible.length === 1 ? "purchase" : "purchases";
-
-                byId("history-status").textContent =
-                    `${label} · ${visible.length} ${noun} · ${rupees.format(total / 100)}`;
-            } else {
-                byId("history-status").textContent = visible.length
-                    ? ""
-                    : "Your saved expenses will appear here.";
-            }
-        }
-
-        clearPeriodButton.addEventListener("click", function () {
+        byId("clear-period").addEventListener("click", () => {
             selectedPeriod = null;
+            historyView = "purchases";
             renderHistory();
             summaryPeriod.focus();
         });
 
-        summaryPeriod.addEventListener("change", function () {
+        summaryPeriod.addEventListener("change", () => {
             selectedPeriod = null;
+            historyView = "purchases";
             renderSummary();
             renderHistory();
         });
 
-        function openExpensesDB() {
-            return new Promise((resolve, reject) => {
-                const request = indexedDB.open("future-expenditure-forecaster", 1);
-
-                request.onupgradeneeded = () => {
-                    const db = request.result;
-                    db.createObjectStore("expenses", {
-                        keyPath: "id",
-                        autoIncrement: true
-                    });
-                };
-
-                request.onsuccess = () => resolve(request.result);
-                request.onerror = () => reject(request.error);
+        for (const type of ["bars", "pie"]) {
+            byId(`show-${type}`).addEventListener("click", () => {
+                chartType = type;
+                byId("show-bars").setAttribute("aria-pressed", String(type === "bars"));
+                byId("show-pie").setAttribute("aria-pressed", String(type === "pie"));
+                renderOverview();
             });
         }
 
-        async function saveLocalExpense(expense, id = null) { 
-            const db = await openExpensesDB();
-
-            try {
-                await new Promise((resolve, reject) => {
-                    const transaction = db.transaction("expenses", "readwrite");
-                    const store = transaction.objectStore("expenses");
-
-                    const record = {
-                    spent_on: expense.spent_on,
-                    amount_paise: Math.round(Number(expense.amount) * 100),
-                    category: expense.category
-                };
-
-                if (id === null) {
-                    store.add(record);
-                } else {
-                    store.put({ ...record, id: id });
-                }
-
-                    transaction.oncomplete = () => resolve();
-                    transaction.onabort = () => reject(transaction.error);
-                });
-            } finally {
-                db.close();
-            }
-        }
-
-        async function deleteLocalExpense(id) {
-        const db = await openExpensesDB();
-
-        try {
-            await new Promise((resolve, reject) => {
-                const transaction = db.transaction("expenses", "readwrite");
-                const store = transaction.objectStore("expenses");
-
-                store.delete(id);
-
-                transaction.oncomplete = () => resolve();
-                transaction.onabort = () => reject(transaction.error);
-            });
-        } finally {
-            db.close();
-        }
-    }
-
-        async function readLocalExpenses() {
-            const db = await openExpensesDB();
-
-            try {
-                return await new Promise((resolve, reject) => {
-                    const transaction = db.transaction("expenses", "readonly");
-                    const request = transaction.objectStore("expenses").getAll();
-
-                    request.onsuccess = () => {
-                        const expenses = request.result;
-                        expenses.sort((a, b) =>
-                            b.spent_on.localeCompare(a.spent_on) || b.id - a.id
-                        );
-                        resolve(expenses);
-                    };
-
-                    request.onerror = () => reject(request.error);
-                });
-            } finally {
-                db.close();
-            }
-        }
-
-        async function loadExpenses() {
-            const loadId = ++latestLoad;
-
-            try {
-                const expenses = await readLocalExpenses();
-                if (loadId !== latestLoad) return;
-
-                savedExpenses = expenses;
-                renderSummary();
+        for (const view of ["purchases", "charts"]) {
+            byId(`show-${view}`).addEventListener("click", () => {
+                historyView = view;
                 renderHistory();
-                summaryPeriod.disabled = false;
-            } catch {
-                if (loadId !== latestLoad) return;
-
-                byId("overview-detail").textContent = "Could not refresh spending data.";
-                byId("summary-status").textContent = "Reload the page to refresh spending totals.";
-                byId("history-status").textContent = "Could not refresh expense history.";
-            }
+            });
         }
-
-        let latestForecastRequest = 0;
-
-        async function loadForecast(totals, monthly) {
-            const requestId = ++latestForecastRequest;
-            const status = document.getElementById("forecast-status");
-            const period = monthly ? "monthly" : "weekly";
-
-            const totalsPaise = {};
-            for (const [start, total] of totals) {
-                totalsPaise[start] = total.paise;
-            }
-
-            status.textContent = "Calculating forecast…";
-
-            try {
-                const response = await fetch("/forecast", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        period: period,
-                        totals_paise: totalsPaise
-                    })
-                });
-
-                if (!response.ok) throw new Error("Forecast request failed");
-
-                const result = await response.json();
-                if (requestId !== latestForecastRequest) return;
-
-                if (result.prediction === null) {
-                    const unit = monthly ? "months" : "weeks";
-                    status.textContent =
-                        `${result.completed_periods} of 3 completed ${unit} recorded.`;
-                } else {
-                    status.textContent =
-                        `Estimated ${monthly ? "monthly" : "weekly"} spending: ${rupees.format(result.prediction)}`;
-                }
-            } catch {
-                if (requestId === latestForecastRequest) {
-                    status.textContent = "Could not load the forecast.";
-                }
-            }
-        }
-
-        function setBusy(busy) {
-            byId("read-button").disabled = busy;
-            byId("save-button").disabled = busy;
-            byId("cancel-edit").disabled = busy;
-            receiptInput.disabled = busy;
-            amountInput.readOnly = busy;
-        }
-
-        // Read the receipt and fill in the amount for review.
-        receiptInput.addEventListener("change", function () {
-            receiptStatus.textContent = "";
-        });
-
-        receiptForm.addEventListener("submit", async function (event) {
-            event.preventDefault();
-
-            const dateInput = byId("receipt-date");
-            const purchaseDate = dateInput.value;
-            const photo = receiptInput.files[0];
-
-            if (!photo || !purchaseDate) return;
-
-            const upload = new FormData();
-            upload.append("receipt", photo);
-
-            setBusy(true);
-            dateInput.disabled = true;
-            receiptStatus.textContent = "Reading receipt subtotal…";
-
-            try {
-                const response = await fetch("/receipts/extract", {
-                    method: "POST",
-                    body: upload
-                });
-
-                if (!response.ok) {
-                    const error = await response.json().catch(() => null);
-                    receiptStatus.textContent = typeof error?.detail === "string"
-                        ? error.detail
-                        : "Could not read the receipt. No expense was saved.";
-                    return;
-                }
-
-                const result = await response.json();
-                const subtotal = String(result.amount ?? "").trim();
-
-                // Apply the same amount limits used by the manual expense form.
-                const candidate = amountInput.cloneNode();
-                candidate.readOnly = false;
-                candidate.value = subtotal;
-
-                if (!candidate.checkValidity()) {
-                    receiptStatus.textContent = "The receipt subtotal is invalid. No expense was saved.";
-                    return;
-                }
-
-                try {
-                    await saveLocalExpense({
-                        spent_on: purchaseDate,
-                        amount: subtotal,
-                        category: "Other"
-                    });
-                } catch {
-                    receiptStatus.textContent = "The subtotal was read, but saving it on this device failed.";
-                    return;
-                }
-
-                receiptForm.reset();
-                receiptStatus.textContent =
-                    `Saved ${rupees.format(Number(subtotal))} under Other for ${purchaseDate}.`;
-
-                await loadExpenses();
-            } catch {
-                receiptStatus.textContent = "Could not get a result from the receipt reader.";
-            } finally {
-                dateInput.disabled = false;
-                setBusy(false);
-            }
-        });
-        // Save the confirmed expense and refresh both tables.
-        expenseForm.addEventListener("submit", async function (event) {
-            event.preventDefault();
-
-            const fields = new FormData(expenseForm);
-            const expense = {
-                spent_on: fields.get("spent_on"),
-                amount: fields.get("amount"),
-                category: fields.get("category")
-            };
-
-            setBusy(true);
-            saveStatus.textContent = "Saving…";
-
-            try {
-                await saveLocalExpense(expense, editingId);
-
-                resetExpenseForm();
-                receiptForm.reset();
-                receiptStatus.textContent = "";
-                saveStatus.textContent =
-                    `Saved ${rupees.format(Number(expense.amount))} for ${expense.category}.`;
-
-                await loadExpenses();
-            } catch {
-                saveStatus.textContent =
-                    "Could not confirm the save. Refresh and check your history before retrying.";
-            } finally {
-                setBusy(false);
-            }
-        });
 
         loadExpenses();
     </script>
